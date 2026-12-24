@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      tgtest:
+        description: '發一則 Telegram 測試訊息'
+        type: boolean
+        default: false
 permissions:
   contents: write
   pages: write
@@ -38,6 +43,14 @@ jobs:
           [ -n "$EB_POS" ] && [ ! -f pos.enc ] && printf '%s' "$EB_POS" > pos.json || true
           [ -n "$EB_BAL" ] && [ ! -f bal.enc ] && printf '%s' "$EB_BAL" > bal.json || true
           [ "$EB_POS" = "clear" ] && rm -f pos.json || true
+      - name: Telegram 測試
+        if: inputs.tgtest
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl -s -o /dev/null -w "telegram %{http_code}\n" "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=【以太幣】GitHub 看板 Telegram 測試：之後電腦關著也會從這裡通知你"
       - name: 跑看板
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
