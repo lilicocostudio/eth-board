@@ -1,13 +1,15 @@
 # GitHub 版：用 OKX「唯讀」API key 自動抓持倉、餘額、停損止盈單 → 寫 pos.json、bal.json（格式跟 pos.py 一樣）
 # key 只從環境變數讀（GitHub Secrets：OKX_KEY、OKX_SECRET、OKX_PASS），程式裡不存任何金鑰。
-import os,json,time,hmac,hashlib,base64,urllib.request,datetime as dt
+import os,json,time,hmac,hashlib,base64,urllib.request,urllib.error,datetime as dt
 D=os.path.dirname(os.path.abspath(__file__));INST='ETH-USDT-SWAP'
 def _req(path):
     k,s,p=os.environ['OKX_KEY'],os.environ['OKX_SECRET'],os.environ['OKX_PASS']
-    ts=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.')+f"{dt.datetime.now(dt.timezone.utc).microsecond//1000:03d}Z"
+    _n=dt.datetime.now(dt.timezone.utc);ts=_n.strftime('%Y-%m-%dT%H:%M:%S.')+f"{_n.microsecond//1000:03d}Z"
     sig=base64.b64encode(hmac.new(s.encode(),(ts+'GET'+path).encode(),hashlib.sha256).digest()).decode()
     r=urllib.request.Request('https://www.okx.com'+path,headers={'OK-ACCESS-KEY':k,'OK-ACCESS-SIGN':sig,'OK-ACCESS-TIMESTAMP':ts,'OK-ACCESS-PASSPHRASE':p,'User-Agent':'eth-signal'})
-    j=json.load(urllib.request.urlopen(r,timeout=15))
+    try:j=json.load(urllib.request.urlopen(r,timeout=15))
+    except urllib.error.HTTPError as e:
+        b=e.read().decode()[:200];raise RuntimeError(f'HTTP {e.code} {b}')
     if j.get('code')!='0':raise RuntimeError(f"OKX {path.split('?')[0]} code {j.get('code')} {j.get('msg')}")
     return j['data']
 def sync():
