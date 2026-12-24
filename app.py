@@ -435,6 +435,16 @@ def main():
             f"<div class=meter><span>安靜</span><div class=bar2><i style='width:{pc:.0f}%'></i></div><span>活躍</span></div>"
             f"<div class=sub>大能出手程度：近 30 天第 {pc:.0f} 百分位（中位 {100*md:.0f}%）→ <b>{lvl}</b>。{dirn}。</div>"
             f"<div class=sub>回測：第一招刺破那根大能占比在中位數以上的，兩段都較好（去頂3 +0.7～+1.7R）；以下的偏負。占比只說大能有沒有出手，方向看淨買賣。</div>")
+    elif PUB and FC:
+        # GitHub 版：Binance 擋美國 IP，改顯示 OKX 主動買賣力道
+        _k=sorted(int(k) for k in FC);_rows=''
+        for _lab,_n in (('近 1 小時',4),('近 4 小時',16),('近 24 小時',96)):
+            _v=[FC[str(k)] for k in _k[-_n:]];_b=sum(x[0] for x in _v);_s=sum(x[1] for x in _v)
+            if _b+_s<=0:continue
+            _bp=100*_b/(_b+_s)
+            _rows+=(f"<div class=sub>{_lab}：主動買 {_bp:.0f}%／主動賣 {100-_bp:.0f}%　"+('<b>買方較積極</b>' if _bp>=53 else ('<b>賣方較積極</b>' if _bp<=47 else '差不多'))+"</div>"
+                    f"<div class=split><i class=big style='width:{_bp:.0f}%'>買 {_bp:.0f}%</i><i class=small style='width:{100-_bp:.0f}%'>賣 {100-_bp:.0f}%</i></div>")
+        dn=(_rows or "<div class=sub>主動買賣資料暫缺</div>")+"<div class=sub>GitHub 主機在美國，Binance 不讓美國連線，所以這裡改看 OKX 的主動買賣力道；單筆大單只在 Mac 本機版看得到。</div>"
     else:dn="<div class=sub>大單資料暫缺</div>"
     posd=json.load(open(D+'/pos.json')) if os.path.exists(D+'/pos.json') else None
     if posd:
@@ -525,7 +535,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
 <div class=card><h2>招式<em>訊號｜觸發即傳音（Telegram／Mac）</em></h2>{logs}</div>
 <div class=card><h2>本命法器<em>你的持倉</em></h2>{fa}<h2 style="margin-top:16px">運功中<em>招式追蹤</em></h2><ul>{act}</ul><small>觀察中：</small><ul>{watch}</ul></div>
 {ZP}
-<div class=card><h2>宗門大能出手<em>大單（Binance 單筆 ≥50 顆）</em></h2>{dn}</div>
+<div class=card><h2>宗門大能出手<em>{'主動買賣力道（OKX）' if PUB else '大單（Binance 單筆 ≥50 顆）'}</em></h2>{dn}</div>
 <div class=card><h2>陣法禁制<em>ST／壓力／支撐</em></h2>近 7 天 高 {hi7:.1f}／低 {lo7:.1f}；近 30 天 高 {hi30:.1f}／低 {lo30:.1f}<br>
 上方 1H 轉折高點：{'、'.join(map(str,piv_h)) or '無'}<br>下方 1H 轉折低點：{'、'.join(map(str,piv_l)) or '無'}<br>
 日 ST {'多方線' if d1.SD[-1]>0 else '空方線'} {d1.SL[-1]:.1f}；週 MA10 {w1.M[10][-1]:.1f}；日 MA60 {d1.M[60][-1]:.1f}<br>{ma60note}</div>
