@@ -1,0 +1,51 @@
+name: board
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: board
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+    env:
+      TZ: Asia/Taipei
+      EB_PUBLIC: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy==2.0.2
+      - name: 跑看板
+        run: python3 app.py && test -s dashboard.html
+      - name: 存回狀態
+        run: |
+          git config user.name eth-board-bot
+          git config user.email eth-board-bot@users.noreply.github.com
+          git add state.json flow_cache_okx.json liq_log.json drought.json 2>/dev/null || true
+          git diff --cached --quiet || { git commit -qm "state [skip ci]" && (git push -q || (git pull -q --rebase -X ours && git push -q)); }
+      - name: 加密網頁
+        env:
+          EB_PASS: ${{ secrets.EB_PASS }}
+        run: |
+          if [ -z "$EB_PASS" ]; then echo "還沒設定密碼 EB_PASS，這次不更新網頁"; exit 0; fi
+          npx -y staticrypt@3.5.4 dashboard.html -p "$EB_PASS" -d site --short --remember 30 \
+            --template-title "天機閣．以太幣" --template-instructions "輸入密碼解鎖" \
+            --template-button "解鎖" --template-placeholder "密碼" --template-error "密碼不對" --template-remember "30 天內記住我"
+          mv site/dashboard.html site/index.html
+          echo "ok=1" >> "$GITHUB_ENV"
+      - if: env.ok == '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - if: env.ok == '1'
+        uses: actions/deploy-pages@v4
