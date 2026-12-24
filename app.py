@@ -216,6 +216,16 @@ def main():
                     fire(f'S8_{m1.T[q]//3600000}','第八招 急拉追：做多',f'60 分鐘急漲 {100*r60:+.1f}%，週 ST 多。停損 3%（{m1.C[q]*0.97:.1f}）、止盈 3%（{m1.C[q]*1.03:.1f}），最多抱 8 小時。回測每筆 +0.6～+0.8%。週 ST 空時這招不成立。','long');break
     except Exception as e_:
         open(D+'/error.log','a').write(f'{now} 1分K失敗 {e_}\n')
+    # ── 觀察招 日 MA20 反壓空（12/24 由大窺小）：週 MA5 下彎＋日 MA20 下彎，反彈 6 小時內碰日 MA20 收在下方，1H ST 翻空 → 空，停損 12h 高點上 0.2%，2R 出場
+    try:
+        i=len(h1.C)-1;dm=d1.M[20];wm=w1.M[5]
+        if None not in (dm[-1],dm[-2],wm[-1],wm[-2]) and wm[-1]<wm[-2] and dm[-1]<dm[-2] and h1.SD[i]<0 and h1.SD[i-1]>0:
+            lv=dm[-1]
+            if max(h1.H[i-6:i+1])>=lv*0.998 and h1.C[i]<lv:
+                stop=max(h1.H[i-12:i+1])*1.002;rk=stop/h1.C[i]-1
+                if 0.004<=rk<=0.05:
+                    fire(f'S15_{h1.T[i]}','【觀察招・不建議出手】日 MA20 反壓空',f'週 MA5 下彎、日 MA20 下彎（{lv:.1f}），反彈碰到日 MA20 收在下方，1H ST 翻空（收 {h1.C[i]:.1f}）。過去 20 天買的人平均成本在這條線，反彈到這裡解套賣壓最大。參考：停損 {stop:.1f}（{100*rk:.1f}%）、2R 目標 {h1.C[i]*(1-2*rk):.1f}。回測 2022–24 21 筆 +0.95R，2025–26 只有 8 筆 +0.09R、去頂後為負，樣本太少，先記錄不出手。','short')
+    except Exception as e:open(D+'/error.log','a').write(f'{dt.datetime.now()} S15 {e}\n')
     # ── 第九招 V 反彈（閉關 12/24）：日 ST 空，48h 新低後 48h 內 1H 收盤離低點首次 ≥1.5% → 做多，停損低點下 0.3%，抱到 4H ST 翻空
     i=len(h1.C)-1
     if i>=100 and D_bear:   # 12/24 下午里子要求恢復（時勢招）：2023–25 每年 +1.2～+1.7R，2022、2026 虧
