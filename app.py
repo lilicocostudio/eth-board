@@ -58,6 +58,27 @@ def main():
         top=[float(x[1]) for x in get(f'{OK}/api/v5/rubik/stat/contracts/long-short-position-ratio-contract-top-trader?instId={INST}&period=1H&limit=25')][::-1]
         ret_=[float(x[1]) for x in get(f'{OK}/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId={INST}&period=1H&limit=25')][::-1]
     dtop=top[-1]-top[0];dret=ret_[-1]-ret_[0];divg=dtop>0.05 and dret<-0.05
+    # 第十七招用：散戶帳戶多空比、大戶帳戶多空比在過去 720 小時的百分位
+    LSP=None
+    try:
+        def _bn(ep):
+            a1=get(f'https://fapi.binance.com/futures/data/{ep}?symbol=ETHUSDT&period=1h&limit=500',False,8)
+            a0=get(f'https://fapi.binance.com/futures/data/{ep}?symbol=ETHUSDT&period=1h&limit=500&endTime={int(a1[0]["timestamp"])-1}',False,8)
+            return [float(x['longShortRatio']) for x in (a0+a1)][-720:]
+        _r=_bn('globalLongShortAccountRatio');_t=_bn('topLongShortAccountRatio');_ls_src='Binance'
+    except Exception:
+        # GitHub 主機連不上 Binance：改存 OKX 帳戶多空比，自己累積 30 天
+        H_=S.setdefault('lsr',{})
+        try:
+            for x in get(f'{OK}/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId={INST}&period=1H&limit=100'):H_.setdefault(x[0],[None,None])[0]=float(x[1])
+            for x in get(f'{OK}/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader?instId={INST}&period=1H&limit=100'):H_.setdefault(x[0],[None,None])[1]=float(x[1])
+        except Exception:pass
+        for k_ in sorted(H_)[:-720]:H_.pop(k_)
+        _ks=sorted(H_);_r=[H_[k_][0] for k_ in _ks if H_[k_][0] is not None];_t=[H_[k_][1] for k_ in _ks if H_[k_][1] is not None];_ls_src='OKX（未回測驗證）'
+    try:
+        def _pct(v):return sum(x<v[-1] for x in v)/len(v) if len(v)>=200 else None
+        LSP=dict(r=_pct(_r),t=_pct(_t),n=min(len(_r),len(_t)),src=_ls_src)
+    except Exception:LSP=None
     liq=[]
     try:
         for x in get(f'{OK}/api/v5/public/liquidation-orders?instType=SWAP&uly=ETH-USDT&state=filled&limit=100'):
@@ -87,9 +108,9 @@ def main():
         if kind in('long','short'):
             if _pf in('L1in','L2in','S11','S13'):title="【主修・每筆風險 2%，同時最多 2 張】"+title
             elif _pf in('S6','S6s','S6d','S7','S8','S10L','S12','S12b'):title='【副招・每筆風險 3%，同時最多 2 張】'+title
-            elif _pf in('S3','S4','S5','S9','S10S'):title='【時勢招・不在定稿模擬裡，建議每筆風險 1%】'+title
+            elif _pf in('S3','S4','S5','S9','S10S','S17'):title='【時勢招・不在定稿模擬裡，建議每筆風險 1%】'+title
             try:
-                _r=0.02 if _pf in('L1in','L2in','S11','S13') else (0.03 if _pf in('S6','S6s','S6d','S7','S8','S10L','S12','S12b') else (0.01 if _pf in('S3','S4','S5','S9','S10S') else None))
+                _r=0.02 if _pf in('L1in','L2in','S11','S13') else (0.03 if _pf in('S6','S6s','S6d','S7','S8','S10L','S12','S12b') else (0.01 if _pf in('S3','S4','S5','S9','S10S','S17') else None))
                 _B=json.load(open(D+'/bal.json'))['bal'] if os.path.exists(D+'/bal.json') else None
                 if _r and _B:
                     _amt=_B*_r;_ex='、'.join(f"停損 {sl*100:g}% → 名目 {_amt/sl:,.0f}U（{min(_amt/sl/_B,30):.1f} 倍）" for sl in ((0.008,0.015) if _r==0.02 else (0.02,0.03) if _r==0.03 else (0.01,0.02)))
@@ -226,6 +247,16 @@ def main():
                 if 0.004<=rk<=0.05:
                     fire(f'S15_{h1.T[i]}','【觀察招・不建議出手】日 MA20 反壓空',f'週 MA5 下彎、日 MA20 下彎（{lv:.1f}），反彈碰到日 MA20 收在下方，1H ST 翻空（收 {h1.C[i]:.1f}）。過去 20 天買的人平均成本在這條線，反彈到這裡解套賣壓最大。參考：停損 {stop:.1f}（{100*rk:.1f}%）、2R 目標 {h1.C[i]*(1-2*rk):.1f}。回測 2022–24 21 筆 +0.95R，2025–26 只有 8 筆 +0.09R、去頂後為負，樣本太少，先記錄不出手。','short')
     except Exception as e:open(D+'/error.log','a').write(f'{dt.datetime.now()} S15 {e}\n')
+    # ── 第十七招 接刀散戶空（12/25 做空研究）：週 MA5 下彎＋散戶或大戶帳戶多空比在 30 天 90 百分位以上＋1H 收盤首次跌破前 24 根低點 → 空，停 3%／止盈 6%／最多 48h
+    try:
+        i=len(h1.C)-1;wm=w1.M[5]
+        if LSP and None not in (wm[-1],wm[-2]) and wm[-1]<wm[-2] and ((LSP['r'] or 0)>=0.9 or (LSP['t'] or 0)>=0.9):
+            lo24=min(h1.L[i-24:i]);lo24p=min(h1.L[i-25:i-1])
+            if h1.C[i]<lo24 and h1.C[i-1]>=lo24p:
+                _s12=any(k_.startswith(('S12_','S12b_')) and int(k_.split('_')[1])>=h1.T[i]-24*3600000 for k_ in S['fired'] if k_.split('_')[-1].isdigit())
+                if not(w1.SD[-1]>0 and _s12):
+                    fire(f'S17_{h1.T[i]}','第十七招 接刀散戶空：做空',f'週 MA5 下彎；散戶帳戶多空比在 30 天裡排 {100*(LSP["r"] or 0):.0f} 百分位、大戶 {100*(LSP["t"] or 0):.0f} 百分位（{LSP["src"]}），多單還很擠；1H 收 {h1.C[i]:.1f} 首次跌破 24 小時低點 {lo24:.1f}。下面有被迫停損的多單＝燃料。停損 3%（{h1.C[i]*1.03:.1f}）、止盈 6%（{h1.C[i]*0.94:.1f}）、最多 48 小時。回測 2022–24 63 筆去頂 +0.08R、2025–26 49 筆去頂 +0.70R；週 ST 空段訓練期很薄、2024 年為負，先每筆 1%。','short')
+    except Exception as e:open(D+'/error.log','a').write(f'{dt.datetime.now()} S17 {e}\n')
     # ── 第九招 V 反彈（閉關 12/24）：日 ST 空，48h 新低後 48h 內 1H 收盤離低點首次 ≥1.5% → 做多，停損低點下 0.3%，抱到 4H ST 翻空
     i=len(h1.C)-1
     if i>=100 and D_bear:   # 12/24 下午里子要求恢復（時勢招）：2023–25 每年 +1.2～+1.7R，2022、2026 虧
@@ -546,6 +577,9 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
         _tr=json.load(open(D+'/trades.json')) if os.path.exists(D+'/trades.json') else []
         TX=chart_view.card(S,json.load(open(D+'/pos.json')) if os.path.exists(D+'/pos.json') else None,_tr,json.load(open(D+'/bt_trades.json')) if os.path.exists(D+'/bt_trades.json') else [])
     except Exception as _e:TX=f'<div class="card wide">天象圖錯誤：{html.escape(str(_e))}</div>'
+    try:
+        LST=(f"<div class=sub><b>帳戶多空比 30 天百分位</b>（{LSP['src']}）：散戶 {100*LSP['r']:.0f}%、大戶 {100*LSP['t']:.0f}%。"+("90% 以上＝多單擠，跌破 24h 低點時第十七招會觸發。" if max(LSP['r'],LSP['t'])>=0.9 else ("10% 以下＝空單擠：回測週 ST 空時，散戶比在中位以下去追空跌破，每筆 −0.36R、勝率 24%，不要追空。" if max(LSP['r'],LSP['t'])<=0.1 else "不擠。"))+"</div>") if LSP and LSP['r'] is not None and LSP['t'] is not None else "<div class=sub>帳戶多空比：累積中（需要約 200 小時資料）</div>"
+    except Exception:LST=''
     page=f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="300"><title>天機閣．以太幣</title>
 <style>{CSS}</style><div class=wrap>
 <header><div class=title>天機閣<small>ETH ／ 以太幣 ／ 訊號看板</small></div><div class=price>{px:.2f}<small>{now.strftime('%m/%d %H:%M')} 更新｜每 5 分鐘推演一次</small></div></header>
@@ -556,7 +590,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
 <div class=card><h2>招式<em>訊號｜觸發即傳音（Telegram／Mac）</em></h2>{logs}</div>
 <div class=card><h2>本命法器<em>你的持倉</em></h2>{fa}<h2 style="margin-top:16px">運功中<em>招式追蹤</em></h2><ul>{act}</ul><small>觀察中：</small><ul>{watch}</ul></div>
 {ZP}
-<div class=card><h2>宗門大能出手<em>{'主動買賣力道（OKX）' if PUB else '大單（Binance 單筆 ≥50 顆）'}</em></h2>{dn}</div>
+<div class=card><h2>宗門大能出手<em>{'主動買賣力道（OKX）' if PUB else '大單（Binance 單筆 ≥50 顆）'}</em></h2>{dn}{LST}</div>
 <div class=card><h2>陣法禁制<em>ST／壓力／支撐</em></h2>近 7 天 高 {hi7:.1f}／低 {lo7:.1f}；近 30 天 高 {hi30:.1f}／低 {lo30:.1f}<br>
 上方 1H 轉折高點：{'、'.join(map(str,piv_h)) or '無'}<br>下方 1H 轉折低點：{'、'.join(map(str,piv_l)) or '無'}<br>
 日 ST {'多方線' if d1.SD[-1]>0 else '空方線'} {d1.SL[-1]:.1f}；週 MA10 {w1.M[10][-1]:.1f}；日 MA60 {d1.M[60][-1]:.1f}<br>{ma60note}</div>
