@@ -79,9 +79,9 @@ jobs:
           EB_PASS: ${{ secrets.EB_PASS }}
         run: |
           if [ -z "$EB_PASS" ]; then echo "還沒設定密碼 EB_PASS，這次不更新網頁"; exit 0; fi
-          npx -y staticrypt@3.5.4 dashboard.html -p "$EB_PASS" -d site --short --remember 30 \
-            --template-title "天機閣．以太幣" --template-instructions "輸入密碼解鎖" \
-            --template-button "解鎖" --template-placeholder "密碼" --template-error "密碼不對" --template-remember "30 天內記住我"
+          npx -y staticrypt@3.5.4 dashboard.html -p "$EB_PASS" -d site --short --remember 30 -t password_template.html \
+            --template-title "天機閣" --template-instructions "此處設有洞府禁制，請以法訣破禁" \
+            --template-button "破禁" --template-placeholder "輸入法訣" --template-error "法訣有誤，禁制未破" --template-remember "三十日內免再施法" --template-toggle-show "顯示法訣" --template-toggle-hide "隱藏法訣"
           mv site/dashboard.html site/index.html
           echo "ok=1" >> "$GITHUB_ENV"
       - if: env.ok == '1'
