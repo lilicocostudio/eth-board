@@ -15,7 +15,11 @@ def _req(path):
 def sync():
     if not os.environ.get('OKX_KEY'):return 'no-key'
     bal=_req('/api/v5/account/balance?ccy=USDT')[0]
-    eq=next((float(x['cashBal']) for x in bal['details'] if x['ccy']=='USDT'),None)
+    _u=next((x for x in bal['details'] if x['ccy']=='USDT'),None)
+    f=lambda k:float(_u.get(k) or 0) if _u else 0.0
+    # 餘額＝權益 − 浮動盈虧（逐倉的保證金不在 cashBal 裡，所以不能只看 cashBal）
+    eq=(f('eq')-f('upl')) if _u else None
+    if eq is not None and eq<=0 and _u:eq=f('cashBal')+f('isoEq')-f('isoUpl')
     if eq is not None:json.dump({'bal':eq,'at':int(time.time()),'src':'okx'},open(D+'/bal.json','w'))
     ps=[x for x in _req(f'/api/v5/account/positions?instId={INST}') if float(x.get('pos') or 0)!=0]
     P=D+'/pos.json'
@@ -24,11 +28,21 @@ def sync():
         return 'flat'
     x=max(ps,key=lambda q:abs(float(q['pos'])));n=float(x['pos'])
     side=x['posSide'] if x['posSide'] in('long','short') else ('long' if n>0 else 'short')
-    stop=tp=None
+    sls=[];tps=[]
     for t in ('conditional','oco'):
         for a in _req(f'/api/v5/trade/orders-algo-pending?ordType={t}&instId={INST}'):
-            if a.get('slTriggerPx'):stop=float(a['slTriggerPx'])
-            if a.get('tpTriggerPx'):tp=float(a['tpTriggerPx'])
+            if a.get('slTriggerPx'):sls.append(float(a['slTriggerPx']))
+            if a.get('tpTriggerPx'):tps.append(float(a['tpTriggerPx']))
+    try:
+        for a in _req(f'/api/v5/account/positions?instId={INST}'):
+            for c in a.get('closeOrderAlgo') or []:
+                if c.get('slTriggerPx'):sls.append(float(c['slTriggerPx']))
+                if c.get('tpTriggerPx'):tps.append(float(c['tpTriggerPx']))
+    except Exception:pass
+    # 有好幾張停損單時，用離現價最近、最先會被打到的那張（多單取最高、空單取最低）；止盈取最近的
+    lg=(x['posSide']=='long') or (x['posSide'] not in('long','short') and n>0)
+    stop=(max(sls) if lg else min(sls)) if sls else None
+    tp=(min(tps) if lg else max(tps)) if tps else None
     old=json.load(open(P)) if os.path.exists(P) else {}
     ent=float(x['avgPx']);ct=int(x.get('cTime') or 0)//1000
     d=dict(side=side,entry=ent,stop=stop if stop else old.get('stop',ent*(0.99 if side=='long' else 1.01)),tp=tp,size=abs(n)*0.1,lev=float(x.get('lever') or 0),
