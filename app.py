@@ -403,7 +403,7 @@ def main():
         rec=r['rec']
         pr=(f"{r['n1']*r['mul']:g}{r['u']}後漲機率 <b>{pct(rec['p1'])}</b>｜{r['n2']*r['mul']:g}{r['u']}後 <b>{pct(rec['p2'])}</b>｜這段期間通常最高 +{100*rec['up']:.1f}%（{px*(1+rec['up']):.0f}）、最低 −{100*rec['dn']:.1f}%（{px*(1-rec['dn']):.0f}）｜樣本 {rec['n']}" if rec else '樣本太少')
         lean=''
-        if rec:lean='偏漲' if rec['p2']>=0.55 else '偏跌' if rec['p2']<=0.45 else '五五波'
+        if rec:lean='偏漲' if rec['p2']>=0.55 else '偏跌' if rec['p2']<=0.45 else '看不出方向'
         rows+=f"<tr><td><b>{r['tf']}</b></td><td>{E(r['key'])}<br><small>{r['st']}</small></td><td class='{ 'up' if lean=='偏漲' else 'dn' if lean=='偏跌' else ''}'>{lean}</td><td>{pr}<details><summary>均線扣抵</summary>{'<br>'.join(r['ded'])}</details></td></tr>"
     logs=''.join(f"<div class='sig {x['kind']}'><span>{x['t']}</span> <b>{E(x['title'])}</b><br>{E(x['body'])}</div>" for x in S['log'][:20]) or '<div class="sig">還沒有訊號</div>'
     KN={'L1wait':'第一招 等 5m 回踩 MA20','L1on':'第一招 已進場','L2wait':'第二招 埋伏中','L2on':'第二招 已成交'}
@@ -530,7 +530,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
     try:
         import chart_view
         _tr=json.load(open(D+'/trades.json')) if os.path.exists(D+'/trades.json') else []
-        TX=chart_view.card(S,json.load(open(D+'/pos.json')) if os.path.exists(D+'/pos.json') else None,_tr)
+        TX=chart_view.card(S,json.load(open(D+'/pos.json')) if os.path.exists(D+'/pos.json') else None,_tr,json.load(open(D+'/bt_trades.json')) if os.path.exists(D+'/bt_trades.json') else [])
     except Exception as _e:TX=f'<div class="card wide">天象圖錯誤：{html.escape(str(_e))}</div>'
     page=f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="300"><title>天機閣．以太幣</title>
 <style>{CSS}</style><div class=wrap>
@@ -554,7 +554,7 @@ OI（OKX）：近 24 小時 {100*(OIV[-1]/OIV[-25]-1):+.1f}%，近 4 小時 {100
 大戶持倉多空比 {top[-1]:.2f}（24h {dtop:+.2f}）／散戶人數多空比 {ret_[-1]:.2f}（24h {dret:+.2f}）　資料：{src}　{'<span class=dn>大戶加多＋散戶減多：假跌破別做</span>' if divg else ''}</div>
 <div class=card><h2>殞落之地<em>OKX 爆倉集中區（近 7 天）</em></h2>{'<br>'.join(f"{b:.0f} 附近 {'多單' if s=='long' else '空單'}爆 {v:.0f} 張" for (b,s),v in lq) or '還沒累積到'}</div>
 <div class="card wide"><h2>卦象<em>各週期可能走勢（2022–2026 同樣均線狀態之後的統計）</em></h2>
-<small>只看均線和 ST 的話，歷史上大多只有 45–62% 的方向準度，這裡給的是機率和常見波動範圍，不是保證。</small>
+<small>只看均線和 ST 的話，歷史上猜方向大多跟丟銅板差不多（45–55%），所以這裡主要看「常見波動範圍」；方向請看功法訊號和籌碼（誰被套）。</small>
 <table>{rows}</table></div>
 </div><footer>天 機 不 可 盡 信 ． 護 體 先 於 收 功</footer></div>
 </html>"""

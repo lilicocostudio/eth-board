@@ -25,6 +25,9 @@ def scen(tf,f,d1,w1,px,levels):
     g.append(f'<rect x="{xs(len(hist)-1):.1f}" y="{ys(c0*(1+al["hi"])):.1f}" width="{xs(len(hist)+n-1)-xs(len(hist)-1):.1f}" height="{ys(c0*(1+al["lo"]))-ys(c0*(1+al["hi"])):.1f}" fill="#ffffff" opacity="0.04"/>')
     g.append('<polyline fill="none" stroke="#ddd" stroke-width="2" points="'+' '.join(f'{xs(k):.1f},{ys(v):.1f}' for k,v in enumerate(hist))+'"/>')
     txt=[];ends=[]
+    # 只在歷史上真的有準度的情況才標機率（2025–26 實測：只有 4H 說 40% 以下時有參考價值）
+    showp=(tf=='4H' and al['p_up']<0.40)
+    LB={'往上走':'如果往上','往下走':'如果往下'}
     for q,s in enumerate(sc):
         pts=[(len(hist)-1,c0)]+[(len(hist)+k,c0*(1+v)) for k,v in enumerate(s['path'])]
         col=SC[s['name']]
@@ -33,12 +36,13 @@ def scen(tf,f,d1,w1,px,levels):
     ends.sort()
     for k in range(1,len(ends)):ends[k][0]=max(ends[k][0],ends[k-1][0]+30)
     for y,q,s,e in ends:
-        nm=s['name']
-        g.append(f'<circle cx="{xs(len(hist)+n-1):.1f}" cy="{ys(e):.1f}" r="4" fill="{SC[nm]}" stroke="#161616" stroke-width="2"/><text x="{Wd-pr+10}" y="{y+4:.1f}" fill="#ddd" font-size="13"><tspan fill="{SC[nm]}">●</tspan> {nm} {100*s["share"]:.0f}%　→ {e:.0f}</text><text x="{Wd-pr+24}" y="{y+19:.1f}" fill="#999" font-size="11">途中高 {c0*(1+s["hi"]):.0f}／低 {c0*(1+s["lo"]):.0f}</text>')
-        txt.append(f"{nm} {100*s['share']:.0f}%（結尾約 {e:.0f}，途中高 {c0*(1+s['hi']):.0f}、低 {c0*(1+s['lo']):.0f}）")
+        nm=s['name'];lab=(nm+' '+format(100*s['share'],'.0f')+'%') if showp else LB.get(nm,nm)
+        g.append(f'<circle cx="{xs(len(hist)+n-1):.1f}" cy="{ys(e):.1f}" r="4" fill="{SC[nm]}" stroke="#161616" stroke-width="2"/><text x="{Wd-pr+10}" y="{y+4:.1f}" fill="#ddd" font-size="13"><tspan fill="{SC[nm]}">●</tspan> {lab}　→ {e:.0f}</text><text x="{Wd-pr+24}" y="{y+19:.1f}" fill="#999" font-size="11">途中高 {c0*(1+s["hi"]):.0f}／低 {c0*(1+s["lo"]):.0f}</text>')
+        txt.append(f"{lab}（結尾約 {e:.0f}，途中高 {c0*(1+s['hi']):.0f}、低 {c0*(1+s['lo']):.0f}）")
     g.append(f'<text x="{xs(len(hist)-1):.1f}" y="{Hd-6}" fill="#777" font-size="11" text-anchor="middle">現在</text></svg>')
     span='未來 24 小時（1H）' if tf=='1H' else '未來 5 天（4H）'
-    head=f"<h3>{span}　收在上面 {100*al['p_up']:.0f}%／下面 {100-100*al['p_up']:.0f}%　常見區間 {c0*(1+al['lo']):.0f}～{c0*(1+al['hi']):.0f}</h3>"
+    dirs=(f"收在上面 {100*al['p_up']:.0f}%／下面 {100-100*al['p_up']:.0f}%" if showp else "方向：看不出來（這組特徵歷史上猜方向跟丟銅板差不多，所以不標機率）")
+    head=f"<h3>{span}　{dirs}　常見區間 {c0*(1+al['lo']):.0f}～{c0*(1+al['hi']):.0f}</h3>"
     return head+''.join(g)+f'<small>白線＝已走完的 K 棒收盤；彩色線＝歷史上最像現在的 120 個時刻，按之後收在上面還是下面分成兩組，各取中位數路徑（兩組加起來 100%，不再有「橫盤」這個和稀泥的選項）；淡色框＝常見高低區間。{ACC[tf]}</small>',txt
 def narrative(px,f15,h1,h4,d1,w1,OIV,fra,dret,divg,tangle):
     L=[]
