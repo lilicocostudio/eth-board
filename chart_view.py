@@ -19,9 +19,9 @@ CARD=r'''<div class="card wide" id="tx"><h2>天象<em>K 線｜即時（OKX）｜
  <span class=txsep></span>
  <label><input type=checkbox id=txma checked> MA</label>
  <label><input type=checkbox id=txst checked> ST</label>
- <label><input type=checkbox id=txtr checked> 進出場</label>
+ <label><input type=checkbox id=txtr> 過去實單</label>
  <label><input type=checkbox id=txsg checked> 功法訊號</label>
- <label><input type=checkbox id=txbt checked> 回測</label>
+ <label><input type=checkbox id=txbt> 回測</label>
  <select id=txsel style="min-height:34px;max-width:260px;background:#0b0f17;color:#cfe;border:1px solid rgba(62,240,255,.25);border-radius:3px"></select>
  <button id=txnow style="display:none">回到現在</button>
  <span id=txinfo class=txinfo></span>
@@ -79,7 +79,7 @@ function draw(){if(!cs)return;cs.setData(C);
  stS.setData(document.getElementById('txst').checked?st(C):[]);
  cs.setMarkers(markers(C));
  lines.forEach(l=>cs.removePriceLine(l));lines=[];
- const p=TXD.pos;if(p&&document.getElementById('txtr').checked){
+ const p=TXD.pos;if(p){
   lines.push(cs.createPriceLine({price:+p.entry,color:'#3ef0ff',lineWidth:1,lineStyle:2,title:`持倉 ${p.side==='long'?'多':'空'} ${(+p.entry).toFixed(2)}`}));
   if(p.stop)lines.push(cs.createPriceLine({price:+p.stop,color:'#4cc38a',lineWidth:1,lineStyle:2,title:'停損'}));
   if(p.tp)lines.push(cs.createPriceLine({price:+p.tp,color:'#f06a6a',lineWidth:1,lineStyle:2,title:'止盈'}))}}
@@ -100,7 +100,8 @@ function init(){const el=document.getElementById('txc');
  mas=['#f5d76e','#ff6fb5','#5fb3f9','#f2a33a'].map(c=>chart.addLineSeries({color:c,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}));
  stS=chart.addLineSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,lineType:1});
  box.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTf(b.dataset.tf)});
- ['txma','txst','txtr','txsg','txbt'].forEach(id=>document.getElementById(id).addEventListener('change',draw));
+ ['txma','txst','txtr','txsg','txbt'].forEach(id=>{const el=document.getElementById(id);try{const v=localStorage.getItem('tx_'+id);if(v!==null)el.checked=v==='1'}catch(e){}
+  el.addEventListener('change',()=>{try{localStorage.setItem('tx_'+id,el.checked?'1':'0')}catch(e){};draw()})});
  const sel=document.getElementById('txsel');
  sel.innerHTML='<option value="">回測交易（'+TXD.bt.length+' 筆）跳到…</option>'+TXD.bt.map((x,i)=>{const d=new Date((x.o+TZ)*1000).toISOString().slice(0,16).replace('T',' ');return `<option value="${i}">${d} ${x.n}${x.s==='long'?'多':'空'} ${x.R>=0?'+':''}${x.R.toFixed(1)}R</option>`}).reverse().join('');
  sel.addEventListener('change',()=>{const x=TXD.bt[+sel.value];if(x)jump(x)});
