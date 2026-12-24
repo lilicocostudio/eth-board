@@ -27,7 +27,7 @@ CARD=r'''<div class="card wide" id="tx"><h2>天象<em>K 線｜即時（OKX）｜
  <span id=txinfo class=txinfo></span>
 </div>
 <div id=txc style="height:460px;position:relative"></div>
-<div class=sub id=txleg>MA5 <i style="color:#f5d76e">━</i> MA10 <i style="color:#ff6fb5">━</i> MA20 <i style="color:#5fb3f9">━</i> MA60 <i style="color:#f2a33a">━</i>　ST(14,3) <i style="color:#f06a6a">━</i>多 <i style="color:#4cc38a">━</i>空　▲▼ 你的實單進場、●出場（數字＝盈虧 U）　回測：<i style="color:#7fd6ff">■</i>主修 <i style="color:#c9a0ff">■</i>副招 進場，◆出場（數字＝賺幾 R）。從右邊選單挑一筆會跳過去；往左拖會自動載入更早的 K 線</div>
+<div class=sub id=txleg>MA5 <i style="color:#f5d76e">━</i> MA10 <i style="color:#ff6fb5">━</i> MA20 <i style="color:#5fb3f9">━</i> MA60 <i style="color:#f2a33a">━</i>　ST(14,3) <i style="color:#f06a6a">━</i>多 <i style="color:#4cc38a">━</i>空　▲▼ 你的實單進場、●出場（數字＝盈虧 U）　回測：<i style="color:#7fd6ff">■</i>主修 <i style="color:#c9a0ff">■</i>副招 <i style=\"color:#f2a33a\">■</i>第十七招 進場，◆出場（數字＝賺幾 R）。從右邊選單挑一筆會跳過去；往左拖會自動載入更早的 K 線</div>
 </div>
 <style>
 .txbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}
@@ -69,7 +69,7 @@ function markers(c){const M=[];
   const lg=x.side==='long';const a=snap(x.open+TZ,c);if(a)M.push({time:a,position:lg?'belowBar':'aboveBar',color:lg?'#f06a6a':'#4cc38a',shape:lg?'arrowUp':'arrowDown',text:`${lg?'多':'空'} ${(+x.openPx).toFixed(1)}${x.lev?' '+x.lev+'x':''}`});
   if(x.close){const b=snap(x.close+TZ,c);if(b)M.push({time:b,position:lg?'aboveBar':'belowBar',color:x.pnl>=0?'#f5d76e':'#b0b0b0',shape:'circle',text:`出 ${(+x.closePx).toFixed(1)} ${x.pnl>=0?'+':''}${Math.round(x.pnl)}U`})}}
  if(document.getElementById('txsg').checked)for(const x of TXD.sig){const a=snap(x.t+TZ,c);if(a)M.push({time:a,position:x.side==='long'?'belowBar':'aboveBar',color:'#c9a0ff',shape:'square',text:x.title.replace(/【[^】]*】/,'').slice(0,10)})}
- if(document.getElementById('txbt').checked)for(const x of TXD.bt){const lg=x.s==='long',col=x.g==='主修'?'#7fd6ff':'#c9a0ff';
+ if(document.getElementById('txbt').checked)for(const x of TXD.bt){const lg=x.s==='long',col=x.g==='主修'?'#7fd6ff':x.g==='時勢'?'#f2a33a':'#c9a0ff';
   const a=snap(x.o+TZ,c);if(a)M.push({time:a,position:lg?'belowBar':'aboveBar',color:col,shape:lg?'arrowUp':'arrowDown',text:x.n.replace('第','').replace('招','')+(lg?'多':'空')});
   const b=snap(x.c+TZ,c);if(b)M.push({time:b,position:lg?'aboveBar':'belowBar',color:x.R>=0?'#f5d76e':'#8a8a8a',shape:'circle',text:(x.R>=0?'+':'')+x.R.toFixed(1)+'R'})}
  return M.sort((a,b)=>a.time-b.time)}

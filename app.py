@@ -108,9 +108,9 @@ def main():
         if kind in('long','short'):
             if _pf in('L1in','L2in','S11','S13'):title="【主修・每筆風險 2%，同時最多 2 張】"+title
             elif _pf in('S6','S6s','S6d','S7','S8','S10L','S12','S12b'):title='【副招・每筆風險 3%，同時最多 2 張】'+title
-            elif _pf in('S3','S4','S5','S9','S10S','S17'):title='【時勢招・不在定稿模擬裡，建議每筆風險 1%】'+title
+            elif _pf in('S3','S4','S5','S9','S10S'):title='【時勢招・不在定稿模擬裡，建議每筆風險 1%】'+title
             try:
-                _r=0.02 if _pf in('L1in','L2in','S11','S13') else (0.03 if _pf in('S6','S6s','S6d','S7','S8','S10L','S12','S12b') else (0.01 if _pf in('S3','S4','S5','S9','S10S','S17') else None))
+                _r=0.02 if _pf in('L1in','L2in','S11','S13') else (0.03 if _pf in('S6','S6s','S6d','S7','S8','S10L','S12','S12b') else (0.01 if _pf in('S3','S4','S5','S9','S10S') else None))
                 _B=json.load(open(D+'/bal.json'))['bal'] if os.path.exists(D+'/bal.json') else None
                 if _r and _B:
                     _amt=_B*_r;_ex='、'.join(f"停損 {sl*100:g}% → 名目 {_amt/sl:,.0f}U（{min(_amt/sl/_B,30):.1f} 倍）" for sl in ((0.008,0.015) if _r==0.02 else (0.02,0.03) if _r==0.03 else (0.01,0.02)))
@@ -255,7 +255,7 @@ def main():
             if h1.C[i]<lo24 and h1.C[i-1]>=lo24p:
                 _s12=any(k_.startswith(('S12_','S12b_')) and int(k_.split('_')[1])>=h1.T[i]-24*3600000 for k_ in S['fired'] if k_.split('_')[-1].isdigit())
                 if not(w1.SD[-1]>0 and _s12):
-                    fire(f'S17_{h1.T[i]}','第十七招 接刀散戶空：做空',f'週 MA5 下彎；散戶帳戶多空比在 30 天裡排 {100*(LSP["r"] or 0):.0f} 百分位、大戶 {100*(LSP["t"] or 0):.0f} 百分位（{LSP["src"]}），多單還很擠；1H 收 {h1.C[i]:.1f} 首次跌破 24 小時低點 {lo24:.1f}。下面有被迫停損的多單＝燃料。停損 3%（{h1.C[i]*1.03:.1f}）、止盈 6%（{h1.C[i]*0.94:.1f}）、最多 48 小時。回測 2022–24 63 筆去頂 +0.08R、2025–26 49 筆去頂 +0.70R；週 ST 空段訓練期很薄、2024 年為負，先每筆 1%。','short')
+                    fire(f'S17_{h1.T[i]}','【觀察招・不建議出手】第十七招 接刀散戶空',f'週 MA5 下彎；散戶帳戶多空比在 30 天裡排 {100*(LSP["r"] or 0):.0f} 百分位、大戶 {100*(LSP["t"] or 0):.0f} 百分位（{LSP["src"]}），多單還很擠；1H 收 {h1.C[i]:.1f} 首次跌破 24 小時低點 {lo24:.1f}。下面有被迫停損的多單＝燃料。停損 3%（{h1.C[i]*1.03:.1f}）、止盈 6%（{h1.C[i]*0.94:.1f}）、最多 48 小時。回測（排除跟第十二招重疊後）：2022–24 39 筆去頂 −0.12R、2024 年 −3.4R；2025–26 20 筆去頂 +0.82R，錢大多來自 2026。訓練期不成立，先記錄不出手。','short')
     except Exception as e:open(D+'/error.log','a').write(f'{dt.datetime.now()} S17 {e}\n')
     # ── 第九招 V 反彈（閉關 12/24）：日 ST 空，48h 新低後 48h 內 1H 收盤離低點首次 ≥1.5% → 做多，停損低點下 0.3%，抱到 4H ST 翻空
     i=len(h1.C)-1
