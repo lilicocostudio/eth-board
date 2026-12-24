@@ -6,3 +6,7 @@ error.log
 run.log
 site/
 __pycache__/
+state.json
+liq_log.json
+flow_cache_okx.json
+drought.json

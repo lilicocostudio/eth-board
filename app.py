@@ -2,7 +2,11 @@
 import json,urllib.request,time,datetime as dt,os,subprocess,html,traceback
 from core import ma,supertrend,state
 from scen_view import scen,narrative,bands
-PUB=os.environ.get('EB_PUBLIC')=='1'   # GitHub 公開版：不發通知、不讀持倉、大單改 OKX
+PUB=os.environ.get('EB_PUBLIC')=='1'   # GitHub 版：大單改 OKX、只發 Telegram、持倉用 OKX 唯讀 key 自動抓
+if PUB:
+    try:
+        import okx_acct;print('OKX 帳戶',okx_acct.sync())
+    except Exception as _e:print('OKX 帳戶讀取失敗',_e)
 if PUB:import flow_okx as FL
 else:import flow_live as FL
 D=os.path.dirname(os.path.abspath(__file__));SF=D+'/state.json';STATS=json.load(open(D+'/state_stats.json'))
@@ -19,12 +23,16 @@ class K:
         s.M={p:ma(s.C,p) for p in (5,10,20,60)};s.SD,s.SL=supertrend(s.H,s.L,s.C)
 def tg(text):
     try:
-        cfg=dict(l.strip().split('=',1) for l in open(D+'/.tg') if '=' in l)
+        cfg={'TELEGRAM_TOKEN':os.environ['TELEGRAM_TOKEN'],'TELEGRAM_CHAT_ID':os.environ['TELEGRAM_CHAT_ID']} if os.environ.get('TELEGRAM_TOKEN') else dict(l.strip().split('=',1) for l in open(D+'/.tg') if '=' in l)
         req=urllib.request.Request(f"https://api.telegram.org/bot{cfg['TELEGRAM_TOKEN']}/sendMessage",data=json.dumps({'chat_id':cfg['TELEGRAM_CHAT_ID'],'text':text}).encode(),headers={'Content-Type':'application/json'})
         urllib.request.urlopen(req,timeout=15).read()
     except Exception as e:open(D+'/error.log','a').write(f'{dt.datetime.now()} telegram 失敗 {e}\n')
 def notify(title,msg):
-    if PUB:return
+    if PUB:   # GitHub 版：只發 Telegram（有設 Secrets 才發）
+        if os.environ.get('TELEGRAM_TOKEN'):tg(f'【{title}】\n{msg}')
+        return
+    if os.path.exists(D+'/.tg_via_github'):   # Telegram 改由 GitHub 發，Mac 只跳桌面通知，避免重複
+        subprocess.run(['osascript','-e',f'display notification {json.dumps(msg,ensure_ascii=False)} with title {json.dumps(title,ensure_ascii=False)} sound name "Glass"']);return
     subprocess.run(['osascript','-e',f'display notification {json.dumps(msg,ensure_ascii=False)} with title {json.dumps(title,ensure_ascii=False)} sound name "Glass"'])
     tg(f'【{title}】\n{msg}')
 def main():
@@ -300,7 +308,7 @@ def main():
                 (lambda *a:None)(f'WET_{_today}','🌧 乾旱期結束：恢復正常風險',f"主修招最近 10 筆合計 {_o['sum10']:+.1f}R，已回到 −3R 以上，每筆風險可恢復（上限 8%）。",'warn')
     except Exception as e:open('error.log','a').write(f'{dt.datetime.now()} DRY {e}\n')
     # ── 持倉守護：pos.json 有單時，出現反向訊號或結構轉壞就提醒收單（不會下單）
-    PF=D+'/pos.json';pos=json.load(open(PF)) if (os.path.exists(PF) and not PUB) else None
+    PF=D+'/pos.json';pos=json.load(open(PF)) if os.path.exists(PF) else None
     if pos:
         sg=1 if pos['side']=='long' else -1;en=pos['entry'];sz=pos.get('size',0);tag=f"P{pos.get('at','')}"
         pnl=(px-en)*sz*sg;pct=100*sg*(px/en-1)

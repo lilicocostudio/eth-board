@@ -25,13 +25,41 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -q numpy==2.0.2
+      - name: 解開狀態（狀態檔含持倉訊息，在 repo 裡一律加密）
+        env:
+          EB_PASS: ${{ secrets.EB_PASS }}
+          EB_POS: ${{ secrets.EB_POS }}
+          EB_BAL: ${{ secrets.EB_BAL }}
+        run: |
+          for f in state liq_log flow_cache_okx drought pos bal; do
+            [ -f "$f.enc" ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass env:EB_PASS -in "$f.enc" -out "$f.json" || true
+          done
+          # 還沒設 OKX 唯讀 key 時，用 Mac 上 pos.py 登記的（存在 Secrets）
+          [ -n "$EB_POS" ] && [ ! -f pos.enc ] && printf '%s' "$EB_POS" > pos.json || true
+          [ -n "$EB_BAL" ] && [ ! -f bal.enc ] && printf '%s' "$EB_BAL" > bal.json || true
+          [ "$EB_POS" = "clear" ] && rm -f pos.json || true
       - name: 跑看板
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          OKX_KEY: ${{ secrets.OKX_KEY }}
+          OKX_SECRET: ${{ secrets.OKX_SECRET }}
+          OKX_PASS: ${{ secrets.OKX_PASS }}
         run: python3 app.py && test -s dashboard.html
-      - name: 存回狀態
+      - name: 存回狀態（加密）
+        env:
+          EB_PASS: ${{ secrets.EB_PASS }}
+          OKX_KEY: ${{ secrets.OKX_KEY }}
         run: |
           git config user.name eth-board-bot
           git config user.email eth-board-bot@users.noreply.github.com
-          git add state.json flow_cache_okx.json liq_log.json drought.json 2>/dev/null || true
+          [ -z "$EB_PASS" ] && exit 0
+          for f in state liq_log flow_cache_okx drought; do
+            [ -f "$f.json" ] && openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:EB_PASS -in "$f.json" -out "$f.enc" || true
+          done
+          if [ -n "$OKX_KEY" ]; then for f in pos bal; do [ -f "$f.json" ] && openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:EB_PASS -in "$f.json" -out "$f.enc" || rm -f "$f.enc"; done; fi
+          git rm -q --cached --ignore-unmatch state.json liq_log.json flow_cache_okx.json drought.json
+          git add -A -- '*.enc' || true
           git diff --cached --quiet || { git commit -qm "state [skip ci]" && (git push -q || (git pull -q --rebase -X ours && git push -q)); }
       - name: 加密網頁
         env:
