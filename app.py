@@ -118,6 +118,7 @@ def main():
             except Exception:pass
         S['fired'].append(key);S['fired']=S['fired'][-300:];new.append((title,body))
         S['log'].insert(0,dict(t=now.strftime('%m/%d %H:%M'),kind=kind,title=title,body=body));S['log']=S['log'][:60]
+        if kind in('long','short'):S.setdefault('sighist',[]).append(dict(t=int(now.timestamp()),side=kind,title=title[:40]));S['sighist']=S['sighist'][-800:]
         if kind in('long','short'):S.setdefault('sigt',[]).append([time.time(),kind]);S['sigt']=S['sigt'][-200:]
     def closed(f,t):   # 時間 t 之前已收盤的上級別 K 的索引
         ms=f.T[1]-f.T[0] if len(f.T)>1 else 0

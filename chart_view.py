@@ -8,6 +8,9 @@ def _sig_points(S):
         except Exception:continue
         if t>dt.datetime.now()+dt.timedelta(days=1):t=t.replace(year=y-1)
         out.append(dict(t=int(t.timestamp()),side=x['kind'],title=x.get('title','')[:40]))
+    seen={(o['t']//60,o['title']) for o in out}
+    for o in S.get('sighist',[]):
+        if (o['t']//60,o['title']) not in seen:out.append(o)
     return out
 def card(S,pos,trades,bt=None):
     data=dict(sig=_sig_points(S),trades=trades or [],pos=pos or None,bt=bt or [])
