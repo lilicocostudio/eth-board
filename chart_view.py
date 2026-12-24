@@ -12,8 +12,8 @@ def _sig_points(S):
 def card(S,pos,trades,bt=None):
     data=dict(sig=_sig_points(S),trades=trades or [],pos=pos or None,bt=bt or [])
     js=json.dumps(data,ensure_ascii=False).replace('</','<\\/')
-    return CARD.replace('__DATA__',js)
-CARD=r'''<div class="card wide" id="tx"><h2>天象<em>K 線｜即時（OKX）</em></h2>
+    return CARD.replace('__DATA__',js).replace('__VER__',dt.datetime.now().strftime('%m/%d %H:%M'))
+CARD=r'''<div class="card wide" id="tx"><h2>天象<em>K 線｜即時（OKX）｜紅漲綠跌｜版本 __VER__</em></h2>
 <div class=txbar>
  <span id=txtf></span>
  <span class=txsep></span>
