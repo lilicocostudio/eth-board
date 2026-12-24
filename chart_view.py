@@ -1,0 +1,100 @@
+# 天象圖：K 線（瀏覽器直接向 OKX 抓即時資料）＋ MA／ST 開關 ＋ 過去進出場點、功法訊號、目前持倉線
+import json,datetime as dt
+def _sig_points(S):
+    out=[];y=dt.datetime.now().year
+    for x in S.get('log',[]):
+        if x.get('kind') not in('long','short'):continue
+        try:t=dt.datetime.strptime(f"{y}/{x['t']}",'%Y/%m/%d %H:%M')
+        except Exception:continue
+        if t>dt.datetime.now()+dt.timedelta(days=1):t=t.replace(year=y-1)
+        out.append(dict(t=int(t.timestamp()),side=x['kind'],title=x.get('title','')[:40]))
+    return out
+def card(S,pos,trades):
+    data=dict(sig=_sig_points(S),trades=trades or [],pos=pos or None)
+    js=json.dumps(data,ensure_ascii=False).replace('</','<\\/')
+    return CARD.replace('__DATA__',js)
+CARD=r'''<div class="card wide" id="tx"><h2>天象<em>K 線｜即時（OKX）</em></h2>
+<div class=txbar>
+ <span id=txtf></span>
+ <span class=txsep></span>
+ <label><input type=checkbox id=txma checked> MA</label>
+ <label><input type=checkbox id=txst checked> ST</label>
+ <label><input type=checkbox id=txtr checked> 進出場</label>
+ <label><input type=checkbox id=txsg> 功法訊號</label>
+ <span id=txinfo class=txinfo></span>
+</div>
+<div id=txc style="height:460px;position:relative"></div>
+<div class=sub id=txleg>MA5 <i style="color:#f5d76e">━</i> MA10 <i style="color:#ff6fb5">━</i> MA20 <i style="color:#5fb3f9">━</i> MA60 <i style="color:#f2a33a">━</i>　ST(14,3) <i style="color:#4cc38a">━</i>多 <i style="color:#f06a6a">━</i>空　▲多單進場 ▼空單進場 ●出場（數字＝盈虧 U）</div>
+</div>
+<style>
+.txbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}
+.txbar button{min-height:34px;min-width:42px;padding:4px 10px;background:transparent;color:var(--dim,#9aa);border:1px solid rgba(62,240,255,.25);border-radius:3px;font:13px inherit;cursor:pointer}
+.txbar button.on{color:#0b0f17;background:#3ef0ff;border-color:#3ef0ff}
+.txbar label{font-size:13px;display:flex;gap:4px;align-items:center;cursor:pointer}
+.txsep{width:1px;height:22px;background:rgba(62,240,255,.25)}
+.txinfo{margin-left:auto;font-size:12px;opacity:.75}
+</style>
+<script>
+{
+const TXD=__DATA__;
+const TFS=[['1m','1分'],['5m','5分'],['15m','15分'],['1H','1時'],['4H','4時'],['1D','1日'],['1W','1週'],['1M','1月']];
+const SEC={'1m':60,'5m':300,'15m':900,'1H':3600,'4H':14400,'1D':86400,'1W':604800,'1M':2592000};
+const TZ=8*3600;   // 圖上時間用台灣時間
+let tf='1H';try{tf=localStorage.getItem('tx_tf')||'1H'}catch(e){}
+const box=document.getElementById('txtf');
+box.innerHTML=TFS.map(([k,l])=>`<button data-tf="${k}">${l}</button>`).join('');
+function load(src,cb){const s=document.createElement('script');s.src=src;s.onload=cb;s.onerror=()=>{document.getElementById('txinfo').textContent='圖表程式載入失敗'};document.head.appendChild(s)}
+load('https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',init);
+function ma(c,n){const o=[];let s=0;for(let i=0;i<c.length;i++){s+=c[i].close;if(i>=n)s-=c[i-n].close;if(i>=n-1)o.push({time:c[i].time,value:s/n})}return o}
+function st(c,p=14,m=3){const n=c.length,tr=[c[0].high-c[0].low];for(let i=1;i<n;i++)tr.push(Math.max(c[i].high-c[i].low,Math.abs(c[i].high-c[i-1].close),Math.abs(c[i].low-c[i-1].close)));
+ const atr=Array(n).fill(null);if(n<p)return[];atr[p-1]=tr.slice(0,p).reduce((a,b)=>a+b,0)/p;for(let i=p;i<n;i++)atr[i]=(atr[i-1]*(p-1)+tr[i])/p;
+ let up=null,dn=null,d=1;const o=[];
+ for(let i=p-1;i<n;i++){const hl=(c[i].high+c[i].low)/2,bu=hl+m*atr[i],bl=hl-m*atr[i];if(up===null){up=bu;dn=bl;continue}
+  up=(bu<up||c[i-1].close>up)?bu:up;dn=(bl>dn||c[i-1].close<dn)?bl:dn;
+  if(d===1&&c[i].close<dn)d=-1;else if(d===-1&&c[i].close>up)d=1;
+  o.push({time:c[i].time,value:d===1?dn:up,color:d===1?'#4cc38a':'#f06a6a'})}
+ return o}
+let chart,cs,mas=[],stS,lines=[],timer,busy=false;
+async function fetchK(tf,n=600){let out=[],after='';
+ while(out.length<n){const u=`https://www.okx.com/api/v5/market/${after?'history-candles':'candles'}?instId=ETH-USDT-SWAP&bar=${tf}&limit=${after?100:300}${after?'&after='+after:''}`;
+  const r=await fetch(u);const j=await r.json();if(!j.data||!j.data.length)break;out=out.concat(j.data);after=j.data[j.data.length-1][0];if(j.data.length<100)break}
+ return out.reverse().map(x=>({time:Math.floor(+x[0]/1000)+TZ,open:+x[1],high:+x[2],low:+x[3],close:+x[4]}))}
+function snap(t,c){const s=SEC[tf];let lo=0,hi=c.length-1;if(!c.length||t<c[0].time-s||t>c[hi].time+s)return null;
+ while(lo<hi){const m=(lo+hi+1)>>1;if(c[m].time<=t)lo=m;else hi=m-1}return c[lo].time}
+function markers(c){const M=[];
+ if(document.getElementById('txtr').checked)for(const x of TXD.trades){
+  const lg=x.side==='long';const a=snap(x.open+TZ,c);if(a)M.push({time:a,position:lg?'belowBar':'aboveBar',color:lg?'#4cc38a':'#f06a6a',shape:lg?'arrowUp':'arrowDown',text:`${lg?'多':'空'} ${(+x.openPx).toFixed(1)}${x.lev?' '+x.lev+'x':''}`});
+  if(x.close){const b=snap(x.close+TZ,c);if(b)M.push({time:b,position:lg?'aboveBar':'belowBar',color:x.pnl>=0?'#f5d76e':'#b0b0b0',shape:'circle',text:`出 ${(+x.closePx).toFixed(1)} ${x.pnl>=0?'+':''}${Math.round(x.pnl)}U`})}}
+ if(document.getElementById('txsg').checked)for(const x of TXD.sig){const a=snap(x.t+TZ,c);if(a)M.push({time:a,position:x.side==='long'?'belowBar':'aboveBar',color:'#c9a0ff',shape:'square',text:x.title.replace(/【[^】]*】/,'').slice(0,10)})}
+ return M.sort((a,b)=>a.time-b.time)}
+let C=[];
+function draw(){if(!cs)return;cs.setData(C);
+ const on=document.getElementById('txma').checked;[5,10,20,60].forEach((n,i)=>mas[i].setData(on?ma(C,n):[]));
+ stS.setData(document.getElementById('txst').checked?st(C):[]);
+ cs.setMarkers(markers(C));
+ lines.forEach(l=>cs.removePriceLine(l));lines=[];
+ const p=TXD.pos;if(p&&document.getElementById('txtr').checked){
+  lines.push(cs.createPriceLine({price:+p.entry,color:'#3ef0ff',lineWidth:1,lineStyle:2,title:`持倉 ${p.side==='long'?'多':'空'} ${(+p.entry).toFixed(2)}`}));
+  if(p.stop)lines.push(cs.createPriceLine({price:+p.stop,color:'#f06a6a',lineWidth:1,lineStyle:2,title:'停損'}));
+  if(p.tp)lines.push(cs.createPriceLine({price:+p.tp,color:'#4cc38a',lineWidth:1,lineStyle:2,title:'止盈'}))}}
+async function setTf(k){if(busy)return;busy=true;tf=k;try{localStorage.setItem('tx_tf',k)}catch(e){}
+ box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tf===k));
+ document.getElementById('txinfo').textContent='載入中…';
+ try{C=await fetchK(k);draw();chart.timeScale().scrollToRealTime();document.getElementById('txinfo').textContent=`${C.length} 根｜即時更新`}
+ catch(e){document.getElementById('txinfo').textContent='抓不到 OKX 資料'}
+ busy=false}
+async function tick(){if(busy||!C.length)return;try{const r=await fetch(`https://www.okx.com/api/v5/market/candles?instId=ETH-USDT-SWAP&bar=${tf}&limit=3`);const j=await r.json();
+ for(const x of j.data.reverse()){const k={time:Math.floor(+x[0]/1000)+TZ,open:+x[1],high:+x[2],low:+x[3],close:+x[4]};const L=C[C.length-1];
+  if(k.time===L.time)C[C.length-1]=k;else if(k.time>L.time)C.push(k)}
+ cs.update(C[C.length-1]);if(document.getElementById('txma').checked)[5,10,20,60].forEach((n,i)=>{const m=ma(C.slice(-n),n);if(m.length)mas[i].update(m[m.length-1])})}catch(e){}}
+function init(){const el=document.getElementById('txc');
+ chart=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:'transparent'},textColor:'#9fb3c8'},grid:{vertLines:{color:'rgba(62,240,255,.06)'},horzLines:{color:'rgba(62,240,255,.06)'}},
+  rightPriceScale:{borderColor:'rgba(62,240,255,.25)'},timeScale:{borderColor:'rgba(62,240,255,.25)',timeVisible:true,secondsVisible:false},crosshair:{mode:0},localization:{locale:'zh-TW'}});
+ cs=chart.addCandlestickSeries({upColor:'#4cc38a',downColor:'#f06a6a',borderVisible:false,wickUpColor:'#4cc38a',wickDownColor:'#f06a6a'});
+ mas=['#f5d76e','#ff6fb5','#5fb3f9','#f2a33a'].map(c=>chart.addLineSeries({color:c,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}));
+ stS=chart.addLineSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,lineType:1});
+ box.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTf(b.dataset.tf)});
+ ['txma','txst','txtr','txsg'].forEach(id=>document.getElementById(id).addEventListener('change',draw));
+ setTf(tf);timer=setInterval(tick,5000)}
+}
+</script>'''

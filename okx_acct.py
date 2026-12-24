@@ -49,3 +49,19 @@ def sync():
            at=old['at'] if old.get('entry')==ent and old.get('at') else (ct or int(time.time())),src='okx',nostop=stop is None)
     json.dump(d,open(P,'w'),ensure_ascii=False);return 'pos'
 if __name__=='__main__':print(sync())
+def history(pages=10):
+    """OKX 平倉紀錄（最多約 3 個月）→ trades.json，跟舊的合併，越存越多"""
+    if not os.environ.get('OKX_KEY'):return 'no-key'
+    F=D+'/trades.json';old={x['id']:x for x in (json.load(open(F)) if os.path.exists(F) else [])}
+    after=''
+    for _ in range(pages):
+        d=_req(f'/api/v5/account/positions-history?instType=SWAP&instId={INST}&limit=100'+(f'&after={after}' if after else ''))
+        if not d:break
+        for x in d:
+            k=f"{x.get('posId')}_{x.get('cTime')}"
+            old[k]=dict(id=k,side=x.get('direction') or ('long' if float(x.get('pnl') or 0)>=0 else 'short'),open=int(x['cTime'])//1000,close=int(x['uTime'])//1000,
+                        openPx=float(x['openAvgPx']),closePx=float(x['closeAvgPx'] or 0),lev=round(float(x.get('lever') or 0)),pnl=float(x.get('realizedPnl') or x.get('pnl') or 0))
+        after=d[-1]['uTime']
+        if len(d)<100:break
+    L=sorted(old.values(),key=lambda x:x['open'])[-600:]
+    json.dump(L,open(F,'w'),ensure_ascii=False);return len(L)

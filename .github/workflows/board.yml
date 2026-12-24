@@ -36,7 +36,7 @@ jobs:
           EB_POS: ${{ secrets.EB_POS }}
           EB_BAL: ${{ secrets.EB_BAL }}
         run: |
-          for f in state liq_log flow_cache_okx drought pos bal; do
+          for f in state liq_log flow_cache_okx drought pos bal trades; do
             [ -f "$f.enc" ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass env:EB_PASS -in "$f.enc" -out "$f.json" || true
           done
           # 還沒設 OKX 唯讀 key 時，用 Mac 上 pos.py 登記的（存在 Secrets）
@@ -67,7 +67,7 @@ jobs:
           git config user.name eth-board-bot
           git config user.email eth-board-bot@users.noreply.github.com
           [ -z "$EB_PASS" ] && exit 0
-          for f in state liq_log flow_cache_okx drought; do
+          for f in state liq_log flow_cache_okx drought trades; do
             [ -f "$f.json" ] && openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:EB_PASS -in "$f.json" -out "$f.enc" || true
           done
           if [ -n "$OKX_KEY" ]; then for f in pos bal; do [ -f "$f.json" ] && openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:EB_PASS -in "$f.json" -out "$f.enc" || rm -f "$f.enc"; done; fi

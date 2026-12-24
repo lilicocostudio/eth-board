@@ -6,6 +6,7 @@ PUB=os.environ.get('EB_PUBLIC')=='1'   # GitHub 版：大單改 OKX、只發 Tel
 if PUB:
     try:
         import okx_acct;print('OKX 帳戶',okx_acct.sync())
+        print('OKX 平倉紀錄',okx_acct.history())
     except Exception as _e:print('OKX 帳戶讀取失敗',_e)
 if PUB:import flow_okx as FL
 else:import flow_live as FL
@@ -526,12 +527,18 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
 </table></details>
 <small><b>為什麼有些招很久沒出現：</b>每招都有大環境條件，條件不對就不會亮。例如週 ST 空的時候，第八、十二、十二b 都不會出現，但第一、三、九招才有機會出現；第一招要週 ST 空，所以多頭時沒有；第十招只在亂週；第十三招在亂週不做；第十一、十三招在 4H MA60 下面不做。整套平均每週約 3–4 次訊號，但有時一兩週都沒有，這是正常的。沒燈就不出手。</small></div>'''
 
-    page=f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="60"><title>天機閣．以太幣</title>
+    try:
+        import chart_view
+        _tr=json.load(open(D+'/trades.json')) if os.path.exists(D+'/trades.json') else []
+        TX=chart_view.card(S,json.load(open(D+'/pos.json')) if os.path.exists(D+'/pos.json') else None,_tr)
+    except Exception as _e:TX=f'<div class="card wide">天象圖錯誤：{html.escape(str(_e))}</div>'
+    page=f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="300"><title>天機閣．以太幣</title>
 <style>{CSS}</style><div class=wrap>
 <header><div class=title>天機閣<small>ETH ／ 以太幣 ／ 訊號看板</small></div><div class=price>{px:.2f}<small>{now.strftime('%m/%d %H:%M')} 更新｜每 5 分鐘推演一次</small></div></header>
 {xiu}
 <div class=grid>
 <div class="card wide"><h2>天機<em>盤勢</em></h2>{pan}<br><b>短中長怎麼做：</b>{E(hz)}</div>
+{TX}
 <div class=card><h2>招式<em>訊號｜觸發即傳音（Telegram／Mac）</em></h2>{logs}</div>
 <div class=card><h2>本命法器<em>你的持倉</em></h2>{fa}<h2 style="margin-top:16px">運功中<em>招式追蹤</em></h2><ul>{act}</ul><small>觀察中：</small><ul>{watch}</ul></div>
 {ZP}
