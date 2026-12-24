@@ -77,7 +77,7 @@ def main():
         _ks=sorted(H_);_r=[H_[k_][0] for k_ in _ks if H_[k_][0] is not None];_t=[H_[k_][1] for k_ in _ks if H_[k_][1] is not None];_ls_src='OKX（未回測驗證）'
     try:
         def _pct(v):return sum(x<v[-1] for x in v)/len(v) if len(v)>=200 else None
-        LSP=dict(r=_pct(_r),t=_pct(_t),n=min(len(_r),len(_t)),src=_ls_src)
+        LSP=dict(r=_pct(_r),t=_pct(_t),n=min(len(_r),len(_t)),src=_ls_src,rs=_r)
     except Exception:LSP=None
     liq=[]
     try:
@@ -257,6 +257,15 @@ def main():
                 if not(w1.SD[-1]>0 and _s12):
                     fire(f'S17_{h1.T[i]}','【觀察招・不建議出手】第十七招 接刀散戶空',f'週 MA5 下彎；散戶帳戶多空比在 30 天裡排 {100*(LSP["r"] or 0):.0f} 百分位、大戶 {100*(LSP["t"] or 0):.0f} 百分位（{LSP["src"]}），多單還很擠；1H 收 {h1.C[i]:.1f} 首次跌破 24 小時低點 {lo24:.1f}。下面有被迫停損的多單＝燃料。停損 3%（{h1.C[i]*1.03:.1f}）、止盈 6%（{h1.C[i]*0.94:.1f}）、最多 48 小時。回測（排除跟第十二招重疊後）：2022–24 39 筆去頂 −0.12R、2024 年 −3.4R；2025–26 20 筆去頂 +0.82R，錢大多來自 2026。訓練期不成立，先記錄不出手。','short')
     except Exception as e:open(D+'/error.log','a').write(f'{dt.datetime.now()} S17 {e}\n')
+    # ── 觀察招 第十八招 熊市散戶加碼破低（12/25 做空研究第三輪）：週 ST 空、日 ST 多，散戶帳戶多空比 24h 變化（延遲 1 根）在 720 根裡 ≥80 百分位，1H 收盤首次跌破前 24 根低點 → 空，停 3%／2R／48h
+    try:
+        i=len(h1.C)-1;rs=(LSP or {}).get('rs') or []
+        if len(rs)>=250 and w1.SD[-1]<0 and d1.SD[-1]>0:
+            dd=[rs[k]-rs[k-24] for k in range(24,len(rs))];x=dd[-2];pc=sum(v<x for v in dd[:-1])/len(dd[:-1])
+            lo24=min(h1.L[i-24:i]);lo24p=min(h1.L[i-25:i-1])
+            if pc>=0.8 and h1.C[i]<lo24 and h1.C[i-1]>=lo24p:
+                fire(f'S18_{h1.T[i]}','【觀察招・不建議出手】第十八招 熊市散戶加碼破低',f'週 ST 空、日 ST 多（熊市裡的局部反彈）；散戶帳戶多空比 24 小時內急升，排 {100*pc:.0f} 百分位，代表散戶正在加多；1H 收 {h1.C[i]:.1f} 首次跌破 24 小時低點 {lo24:.1f}，剛進場的多單會被迫停損。參考：停損 3%（{h1.C[i]*1.03:.1f}）、2R 目標 {h1.C[i]*0.94:.1f}、最多 48 小時。回測排除重疊後 2022–24 29 筆去頂 +0.08R、2025–26 19 筆去頂 +0.06R，鄰近參數都不成立，先記錄不出手。','short')
+    except Exception as e:open(D+'/error.log','a').write(f'{dt.datetime.now()} S18 {e}\n')
     # ── 第九招 V 反彈（閉關 12/24）：日 ST 空，48h 新低後 48h 內 1H 收盤離低點首次 ≥1.5% → 做多，停損低點下 0.3%，抱到 4H ST 翻空
     i=len(h1.C)-1
     if i>=100 and D_bear:   # 12/24 下午里子要求恢復（時勢招）：2023–25 每年 +1.2～+1.7R，2022、2026 虧
