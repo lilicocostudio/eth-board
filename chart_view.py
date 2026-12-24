@@ -27,7 +27,7 @@ CARD=r'''<div class="card wide" id="tx"><h2>天象<em>K 線｜即時（OKX）｜
  <span id=txinfo class=txinfo></span>
 </div>
 <div id=txc style="height:460px;position:relative"></div>
-<div class=sub id=txleg>MA5 <i style="color:#f5d76e">━</i> MA10 <i style="color:#ff6fb5">━</i> MA20 <i style="color:#5fb3f9">━</i> MA60 <i style="color:#f2a33a">━</i>　ST(14,3) <i style="color:#f06a6a">━</i>多 <i style="color:#4cc38a">━</i>空　▲▼ 你的實單進場、●出場（數字＝盈虧 U）　回測：<i style="color:#7fd6ff">■</i>主修 <i style="color:#c9a0ff">■</i>副招 <i style=\"color:#f2a33a\">■</i>第十七招 <i style=\"color:#ff9ad5\">■</i>第十八招 進場，◆出場（數字＝賺幾 R）。從右邊選單挑一筆會跳過去；往左拖會自動載入更早的 K 線</div>
+<div class=sub id=txleg>MA5 <i style="color:#f5d76e">━</i> MA10 <i style="color:#ff6fb5">━</i> MA20 <i style="color:#5fb3f9">━</i> MA60 <i style="color:#f2a33a">━</i>　ST(14,3) <i style="color:#f06a6a">━</i>多 <i style="color:#4cc38a">━</i>空　▲▼ 你的實單進場、●出場（數字＝盈虧 U）　回測：<i style="color:#7fd6ff">■</i>主修 <i style="color:#c9a0ff">■</i>副招 <i style="color:#f2a33a">■</i>第十七招 <i style="color:#ff9ad5">■</i>第十八招 進場，◆出場（數字＝賺幾 R）。從右邊選單挑一筆會跳過去；往左拖會自動載入更早的 K 線</div>
 </div>
 <style>
 .txbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}
