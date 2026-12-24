@@ -105,6 +105,11 @@ def main():
     def fire(key,title,body,kind):
         if key in S['fired']:return
         _pf=key.split('_')[0]
+        if kind=='long':
+            try:
+                _ps=json.load(open(D+'/pos.json'))
+                if _ps and _ps.get('side')=='short':body+='　｜你手上有空單：回測（12/25）空單持有中出現多單訊號時，第十二招、第十七招的空單「平空反手」比續抱好（反手那筆多單平均 +0.66R／+2.9R，空單只少賺一點）；第十二招b 的空單續抱較好（反手多單平均只 +0.09R，空單錢多在後段）。'
+            except Exception:pass
         if kind in('long','short'):
             if _pf in('L1in','L2in','S11','S13'):title="【主修・每筆風險 2%，同時最多 2 張】"+title
             elif _pf in('S6','S6s','S6d','S7','S8','S10L','S12','S12b'):title='【副招・每筆風險 3%，同時最多 2 張】'+title
