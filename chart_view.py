@@ -23,6 +23,7 @@ CARD=r'''<div class="card wide" id="tx"><h2>天象<em>K 線｜即時（OKX）</e
  <label><input type=checkbox id=txsg checked> 功法訊號</label>
  <label><input type=checkbox id=txbt checked> 回測</label>
  <select id=txsel style="min-height:34px;max-width:260px;background:#0b0f17;color:#cfe;border:1px solid rgba(62,240,255,.25);border-radius:3px"></select>
+ <button id=txnow style="display:none">回到現在</button>
  <span id=txinfo class=txinfo></span>
 </div>
 <div id=txc style="height:460px;position:relative"></div>
@@ -72,7 +73,7 @@ function markers(c){const M=[];
   const a=snap(x.o+TZ,c);if(a)M.push({time:a,position:lg?'belowBar':'aboveBar',color:col,shape:lg?'arrowUp':'arrowDown',text:x.n.replace('第','').replace('招','')+(lg?'多':'空')});
   const b=snap(x.c+TZ,c);if(b)M.push({time:b,position:lg?'aboveBar':'belowBar',color:x.R>=0?'#f5d76e':'#8a8a8a',shape:'circle',text:(x.R>=0?'+':'')+x.R.toFixed(1)+'R'})}
  return M.sort((a,b)=>a.time-b.time)}
-let C=[];
+let C=[],live=true;
 function draw(){if(!cs)return;cs.setData(C);
  const on=document.getElementById('txma').checked;[5,10,20,60].forEach((n,i)=>mas[i].setData(on?ma(C,n):[]));
  stS.setData(document.getElementById('txst').checked?st(C):[]);
@@ -85,10 +86,10 @@ function draw(){if(!cs)return;cs.setData(C);
 async function setTf(k){if(busy)return;busy=true;tf=k;try{localStorage.setItem('tx_tf',k)}catch(e){}
  box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tf===k));
  document.getElementById('txinfo').textContent='載入中…';
- try{C=await fetchK(k);draw();chart.timeScale().scrollToRealTime();document.getElementById('txinfo').textContent=`${C.length} 根｜即時更新`}
+ try{C=await fetchK(k);live=true;document.getElementById('txnow').style.display='none';draw();chart.timeScale().scrollToRealTime();document.getElementById('txinfo').textContent=`${C.length} 根｜即時更新`}
  catch(e){document.getElementById('txinfo').textContent='抓不到 OKX 資料'}
  busy=false}
-async function tick(){if(busy||!C.length)return;try{const r=await fetch(`https://www.okx.com/api/v5/market/candles?instId=ETH-USDT-SWAP&bar=${tf}&limit=3`);const j=await r.json();
+async function tick(){if(busy||!C.length||!live)return;try{const r=await fetch(`https://www.okx.com/api/v5/market/candles?instId=ETH-USDT-SWAP&bar=${tf}&limit=3`);const j=await r.json();
  for(const x of j.data.reverse()){const k={time:Math.floor(+x[0]/1000)+TZ,open:+x[1],high:+x[2],low:+x[3],close:+x[4]};const L=C[C.length-1];
   if(k.time===L.time)C[C.length-1]=k;else if(k.time>L.time)C.push(k)}
  cs.update(C[C.length-1]);if(document.getElementById('txma').checked)[5,10,20,60].forEach((n,i)=>{const m=ma(C.slice(-n),n);if(m.length)mas[i].update(m[m.length-1])})}catch(e){}}
@@ -103,8 +104,18 @@ function init(){const el=document.getElementById('txc');
  const sel=document.getElementById('txsel');
  sel.innerHTML='<option value="">回測交易（'+TXD.bt.length+' 筆）跳到…</option>'+TXD.bt.map((x,i)=>{const d=new Date((x.o+TZ)*1000).toISOString().slice(0,16).replace('T',' ');return `<option value="${i}">${d} ${x.n}${x.s==='long'?'多':'空'} ${x.R>=0?'+':''}${x.R.toFixed(1)}R</option>`}).reverse().join('');
  sel.addEventListener('change',()=>{const x=TXD.bt[+sel.value];if(x)jump(x)});
- chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<15)older()});
+ chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<15)older();if(r&&!live&&r.to>C.length-15)newer()});
+ document.getElementById('txnow').addEventListener('click',()=>setTf(tf));
  setTf(tf);timer=setInterval(tick,5000)}
+let newerBusy=false;
+async function newer(){if(newerBusy||busy||live||!C.length)return;newerBusy=true;try{
+ const last=C[C.length-1].time;
+ const r=await fetch(`https://www.okx.com/api/v5/market/history-candles?instId=ETH-USDT-SWAP&bar=${tf}&limit=100&before=${(last-TZ)*1000}`);const j=await r.json();
+ if(j.data&&j.data.length){const add=j.data.reverse().map(x=>({time:Math.floor(+x[0]/1000)+TZ,open:+x[1],high:+x[2],low:+x[3],close:+x[4]})).filter(k=>k.time>last);
+  const vr=chart.timeScale().getVisibleLogicalRange();C=C.concat(add);draw();if(vr)chart.timeScale().setVisibleLogicalRange(vr);
+  if(add.length<50){live=true;document.getElementById('txnow').style.display='none'}}
+ else{live=true;document.getElementById('txnow').style.display='none'}}catch(e){}
+ newerBusy=false}
 let olderBusy=false;
 async function older(){if(olderBusy||busy||!C.length)return;olderBusy=true;try{
  const r=await fetch(`https://www.okx.com/api/v5/market/history-candles?instId=ETH-USDT-SWAP&bar=${tf}&limit=100&after=${(C[0].time-TZ)*1000}`);const j=await r.json();
@@ -115,7 +126,7 @@ async function jump(x){if(busy)return;busy=true;
  // 依持有時間挑週期：短單看 15 分，長單看 1 時／4 時
  const h=(x.c-x.o)/3600,k=h<=12?'15m':h<=96?'1H':'4H';tf=k;box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tf===k));
  document.getElementById('txinfo').textContent='載入中…';
- try{const pad=SEC[k]*120;C=await fetchK(k,400,(x.c+pad)*1000);draw();
+ try{const pad=SEC[k]*120;C=await fetchK(k,400,(x.c+pad)*1000);live=false;document.getElementById('txnow').style.display='';draw();
   chart.timeScale().setVisibleRange({from:x.o+TZ-SEC[k]*80,to:x.c+TZ+SEC[k]*40});
   document.getElementById('txinfo').textContent=`${x.n}${x.s==='long'?'多':'空'}｜${x.g}｜停損 ${x.rk}%｜結果 ${x.R>=0?'+':''}${x.R}R｜持有 ${h.toFixed(0)} 小時`}
  catch(e){document.getElementById('txinfo').textContent='抓不到 OKX 資料'}
