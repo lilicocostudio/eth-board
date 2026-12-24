@@ -20,13 +20,13 @@ CARD=r'''<div class="card wide" id="tx"><h2>天象<em>K 線｜即時（OKX）</e
  <label><input type=checkbox id=txma checked> MA</label>
  <label><input type=checkbox id=txst checked> ST</label>
  <label><input type=checkbox id=txtr checked> 進出場</label>
- <label><input type=checkbox id=txsg> 功法訊號</label>
+ <label><input type=checkbox id=txsg checked> 功法訊號</label>
  <label><input type=checkbox id=txbt checked> 回測</label>
  <select id=txsel style="min-height:34px;max-width:260px;background:#0b0f17;color:#cfe;border:1px solid rgba(62,240,255,.25);border-radius:3px"></select>
  <span id=txinfo class=txinfo></span>
 </div>
 <div id=txc style="height:460px;position:relative"></div>
-<div class=sub id=txleg>MA5 <i style="color:#f5d76e">━</i> MA10 <i style="color:#ff6fb5">━</i> MA20 <i style="color:#5fb3f9">━</i> MA60 <i style="color:#f2a33a">━</i>　ST(14,3) <i style="color:#4cc38a">━</i>多 <i style="color:#f06a6a">━</i>空　▲▼ 你的實單進場、●出場（數字＝盈虧 U）　回測：<i style="color:#7fd6ff">■</i>主修 <i style="color:#c9a0ff">■</i>副招 進場，◆出場（數字＝賺幾 R）。從右邊選單挑一筆會跳過去；往左拖會自動載入更早的 K 線</div>
+<div class=sub id=txleg>MA5 <i style="color:#f5d76e">━</i> MA10 <i style="color:#ff6fb5">━</i> MA20 <i style="color:#5fb3f9">━</i> MA60 <i style="color:#f2a33a">━</i>　ST(14,3) <i style="color:#f06a6a">━</i>多 <i style="color:#4cc38a">━</i>空　▲▼ 你的實單進場、●出場（數字＝盈虧 U）　回測：<i style="color:#7fd6ff">■</i>主修 <i style="color:#c9a0ff">■</i>副招 進場，◆出場（數字＝賺幾 R）。從右邊選單挑一筆會跳過去；往左拖會自動載入更早的 K 線</div>
 </div>
 <style>
 .txbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}
@@ -54,7 +54,7 @@ function st(c,p=14,m=3){const n=c.length,tr=[c[0].high-c[0].low];for(let i=1;i<n
  for(let i=p-1;i<n;i++){const hl=(c[i].high+c[i].low)/2,bu=hl+m*atr[i],bl=hl-m*atr[i];if(up===null){up=bu;dn=bl;continue}
   up=(bu<up||c[i-1].close>up)?bu:up;dn=(bl>dn||c[i-1].close<dn)?bl:dn;
   if(d===1&&c[i].close<dn)d=-1;else if(d===-1&&c[i].close>up)d=1;
-  o.push({time:c[i].time,value:d===1?dn:up,color:d===1?'#4cc38a':'#f06a6a'})}
+  o.push({time:c[i].time,value:d===1?dn:up,color:d===1?'#f06a6a':'#4cc38a'})}
  return o}
 let chart,cs,mas=[],stS,lines=[],timer,busy=false;
 async function fetchK(tf,n=600,endMs=0){let out=[],after=endMs?String(endMs):'';
@@ -65,7 +65,7 @@ function snap(t,c){const s=SEC[tf];let lo=0,hi=c.length-1;if(!c.length||t<c[0].t
  while(lo<hi){const m=(lo+hi+1)>>1;if(c[m].time<=t)lo=m;else hi=m-1}return c[lo].time}
 function markers(c){const M=[];
  if(document.getElementById('txtr').checked)for(const x of TXD.trades){
-  const lg=x.side==='long';const a=snap(x.open+TZ,c);if(a)M.push({time:a,position:lg?'belowBar':'aboveBar',color:lg?'#4cc38a':'#f06a6a',shape:lg?'arrowUp':'arrowDown',text:`${lg?'多':'空'} ${(+x.openPx).toFixed(1)}${x.lev?' '+x.lev+'x':''}`});
+  const lg=x.side==='long';const a=snap(x.open+TZ,c);if(a)M.push({time:a,position:lg?'belowBar':'aboveBar',color:lg?'#f06a6a':'#4cc38a',shape:lg?'arrowUp':'arrowDown',text:`${lg?'多':'空'} ${(+x.openPx).toFixed(1)}${x.lev?' '+x.lev+'x':''}`});
   if(x.close){const b=snap(x.close+TZ,c);if(b)M.push({time:b,position:lg?'aboveBar':'belowBar',color:x.pnl>=0?'#f5d76e':'#b0b0b0',shape:'circle',text:`出 ${(+x.closePx).toFixed(1)} ${x.pnl>=0?'+':''}${Math.round(x.pnl)}U`})}}
  if(document.getElementById('txsg').checked)for(const x of TXD.sig){const a=snap(x.t+TZ,c);if(a)M.push({time:a,position:x.side==='long'?'belowBar':'aboveBar',color:'#c9a0ff',shape:'square',text:x.title.replace(/【[^】]*】/,'').slice(0,10)})}
  if(document.getElementById('txbt').checked)for(const x of TXD.bt){const lg=x.s==='long',col=x.g==='主修'?'#7fd6ff':'#c9a0ff';
@@ -80,8 +80,8 @@ function draw(){if(!cs)return;cs.setData(C);
  lines.forEach(l=>cs.removePriceLine(l));lines=[];
  const p=TXD.pos;if(p&&document.getElementById('txtr').checked){
   lines.push(cs.createPriceLine({price:+p.entry,color:'#3ef0ff',lineWidth:1,lineStyle:2,title:`持倉 ${p.side==='long'?'多':'空'} ${(+p.entry).toFixed(2)}`}));
-  if(p.stop)lines.push(cs.createPriceLine({price:+p.stop,color:'#f06a6a',lineWidth:1,lineStyle:2,title:'停損'}));
-  if(p.tp)lines.push(cs.createPriceLine({price:+p.tp,color:'#4cc38a',lineWidth:1,lineStyle:2,title:'止盈'}))}}
+  if(p.stop)lines.push(cs.createPriceLine({price:+p.stop,color:'#4cc38a',lineWidth:1,lineStyle:2,title:'停損'}));
+  if(p.tp)lines.push(cs.createPriceLine({price:+p.tp,color:'#f06a6a',lineWidth:1,lineStyle:2,title:'止盈'}))}}
 async function setTf(k){if(busy)return;busy=true;tf=k;try{localStorage.setItem('tx_tf',k)}catch(e){}
  box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tf===k));
  document.getElementById('txinfo').textContent='載入中…';
@@ -95,7 +95,7 @@ async function tick(){if(busy||!C.length)return;try{const r=await fetch(`https:/
 function init(){const el=document.getElementById('txc');
  chart=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:'transparent'},textColor:'#9fb3c8'},grid:{vertLines:{color:'rgba(62,240,255,.06)'},horzLines:{color:'rgba(62,240,255,.06)'}},
   rightPriceScale:{borderColor:'rgba(62,240,255,.25)'},timeScale:{borderColor:'rgba(62,240,255,.25)',timeVisible:true,secondsVisible:false},crosshair:{mode:0},localization:{locale:'zh-TW'}});
- cs=chart.addCandlestickSeries({upColor:'#4cc38a',downColor:'#f06a6a',borderVisible:false,wickUpColor:'#4cc38a',wickDownColor:'#f06a6a'});
+ cs=chart.addCandlestickSeries({upColor:'#f06a6a',downColor:'#4cc38a',borderVisible:false,wickUpColor:'#f06a6a',wickDownColor:'#4cc38a'});
  mas=['#f5d76e','#ff6fb5','#5fb3f9','#f2a33a'].map(c=>chart.addLineSeries({color:c,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}));
  stS=chart.addLineSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,lineType:1});
  box.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTf(b.dataset.tf)});
