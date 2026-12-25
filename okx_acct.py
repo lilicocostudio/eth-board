@@ -60,7 +60,7 @@ def history(pages=10):
         for x in d:
             k=f"{x.get('posId')}_{x.get('cTime')}"
             old[k]=dict(id=k,side=x.get('direction') or ('long' if float(x.get('pnl') or 0)>=0 else 'short'),open=int(x['cTime'])//1000,close=int(x['uTime'])//1000,
-                        openPx=float(x['openAvgPx']),closePx=float(x['closeAvgPx'] or 0),lev=round(float(x.get('lever') or 0)),pnl=float(x.get('realizedPnl') or x.get('pnl') or 0))
+                        openPx=float(x['openAvgPx']),closePx=float(x['closeAvgPx'] or 0),lev=round(float(x.get('lever') or 0)),pnl=float(x.get('realizedPnl') or x.get('pnl') or 0),sz=round(float(x.get('openMaxPos') or 0)*0.1,4),typ=x.get('type'))
         after=d[-1]['uTime']
         if len(d)<100:break
     L=sorted(old.values(),key=lambda x:x['open'])[-600:]
