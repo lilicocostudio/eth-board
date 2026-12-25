@@ -700,6 +700,10 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
     try:
         import liq_view;LQ=liq_view.card(h1,d1,px)
     except Exception as _e:LQ=f'<div class="card wide">強平機率錯誤：{html.escape(str(_e))}</div>'
+    try:
+        import check_view;_b=json.load(open(D+'/bal.json'))['bal'] if os.path.exists(D+'/bal.json') else None
+        CK=check_view.card(k,json.load(open(D+'/trades.json')) if os.path.exists(D+'/trades.json') else [],_b,px)
+    except Exception as _e:CK=f'<div class="card wide">開倉前檢查錯誤：{html.escape(str(_e))}</div>'
     # ── 今日交易體檢（12/25 里子：「你幫我檢查呀」）：OKX 平倉紀錄逐筆對照硬規則
     RV=''
     try:
@@ -750,6 +754,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
 <div class=grid>
 <div class="card wide"><h2>天機<em>盤勢</em></h2>{pan}<br><b>短中長怎麼做：</b>{E(hz)}</div>
 {TX}
+{CK}
 {LQ}
 {RV}
 <div class=card><h2>招式<em>訊號｜觸發即傳音（Telegram／Mac）</em></h2>{logs}</div>
