@@ -626,7 +626,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
     try:
         LST=(f"<div class=sub><b>帳戶多空比 30 天百分位</b>（{LSP['src']}）：散戶 {100*LSP['r']:.0f}%、大戶 {100*LSP['t']:.0f}%。"+("90% 以上＝多單擠，跌破 24h 低點時第十七招會觸發。" if max(LSP['r'],LSP['t'])>=0.9 else ("10% 以下＝空單擠：回測週 ST 空時，散戶比在中位以下去追空跌破，每筆 −0.36R、勝率 24%，不要追空。" if max(LSP['r'],LSP['t'])<=0.1 else "不擠。"))+"</div>") if LSP and LSP['r'] is not None and LSP['t'] is not None else "<div class=sub>帳戶多空比：累積中（需要約 200 小時資料）</div>"
     except Exception:LST=''
-    page=f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="300"><title>天機閣．以太幣</title>
+    page=f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="300"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="天機閣"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0f17"><title>天機閣．以太幣</title>
 <style>{CSS}</style><div class=wrap>
 <header><div class=title>天機閣<small>ETH ／ 以太幣 ／ 訊號看板</small></div><div class=price>{px:.2f}<small>{now.strftime('%m/%d %H:%M')} 更新｜每 5 分鐘推演一次</small></div></header>
 {xiu}

@@ -83,6 +83,7 @@ jobs:
             --template-title "天機閣" --template-instructions "此處設有洞府禁制，請以法訣破禁" \
             --template-button "破禁" --template-placeholder "輸入法訣" --template-error "法訣有誤，禁制未破" --template-remember "三十日內免再施法" --template-toggle-show "顯示法訣" --template-toggle-hide "隱藏法訣"
           mv site/dashboard.html site/index.html
+          cp pwa/* site/
           echo "ok=1" >> "$GITHUB_ENV"
       - if: env.ok == '1'
         uses: actions/upload-pages-artifact@v3
