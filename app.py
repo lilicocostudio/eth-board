@@ -696,6 +696,10 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
                 '<small>15m、反轉 ≥60 點才算一段。2023–26 共 3,222 段，價格 1,300～5,000 各價位中位數都約 100 點；跌深殺深約 1 成超過 200 點。'
                 '中位數其實是「門檻 60 點的 1.7 倍」，不是 100 這個數字特別。</small></div>')
     except Exception as _e:HV=f'<div class="card">百點波段錯誤：{html.escape(str(_e))}</div>'
+    # ── 護體：強平機率（12/26 里子）
+    try:
+        import liq_view;LQ=liq_view.card(h1,d1,px)
+    except Exception as _e:LQ=f'<div class="card wide">強平機率錯誤：{html.escape(str(_e))}</div>'
     # ── 今日交易體檢（12/25 里子：「你幫我檢查呀」）：OKX 平倉紀錄逐筆對照硬規則
     RV=''
     try:
@@ -742,6 +746,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
 <div class=grid>
 <div class="card wide"><h2>天機<em>盤勢</em></h2>{pan}<br><b>短中長怎麼做：</b>{E(hz)}</div>
 {TX}
+{LQ}
 {RV}
 <div class=card><h2>招式<em>訊號｜觸發即傳音（Telegram／Mac）</em></h2>{logs}</div>
 <div class=card><h2>本命法器<em>你的持倉</em></h2>{fa}<h2 style="margin-top:16px">運功中<em>招式追蹤</em></h2><ul>{act}</ul><small>觀察中：</small><ul>{watch}</ul></div>
