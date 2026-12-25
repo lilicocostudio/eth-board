@@ -36,3 +36,20 @@ def evline(nxt,cl,EN):
     warn=hrs<=4
     return (f'<div style="color:{"#f87171" if warn else "#fbbf24" if hrs<=24 else "#9ca3af"}">下一個事件：{EN[k]}　{tw.strftime("%m/%d")}（{w}）{tw.strftime("%H:%M")}，還有 {hrs:.0f} 小時'
             +('。公布後 1 小時內你過去開的 30 筆勝率只有 20%。' if hrs<=24 else '')+'</div>')
+
+def pred4_at(h1,d1,open_ms):
+    """開倉當下（前一根已收盤 1H）的預測 4 小時振幅；資料不夠回傳 None"""
+    J=json.load(open(D+'/liqprob3.json'));T=h1.T
+    j=max((k for k in range(len(T)) if T[k]+3600000<=open_ms),default=None)
+    if j is None or j<170:return None
+    H,L,C=h1.H[:j+1],h1.L[:j+1],h1.C[:j+1];c=C[-1];cl=T[j]+3600000
+    r24=(max(H[-24:])-min(L[-24:]))/c;r168=(max(H[-168:])-min(L[-168:]))/c
+    dd=[k for k in range(len(d1.T)) if d1.T[k]+86400000<=cl][-30:]
+    if len(dd)<20:return None
+    tod=[k for k in range(j+1) if T[k]>=d1.T[dd[-1]]+86400000]
+    r720=(max([d1.H[k] for k in dd]+[H[k] for k in tod])-min([d1.L[k] for k in dd]+[L[k] for k in tod]))/c
+    tr=[max(H[i]-L[i],abs(H[i]-C[i-1]),abs(L[i]-C[i-1])) for i in range(len(C)-14,len(C))];atr=sum(tr)/14/c
+    tw=dt.datetime.utcfromtimestamp(cl/1000+8*3600)
+    ev=[1.0 if any(k==kd and cl<ms<=cl+4*3600000 for k,ms in J['events']) else 0.0 for kd in ('FOMC','CPI','NFP')]
+    x=[1,math.log(r24),math.log(r168),math.log(r720),math.log(atr)]+[1.0 if tw.weekday()==k else 0.0 for k in range(1,7)]+[1.0 if tw.hour==k else 0.0 for k in range(1,24)]+ev
+    return math.exp(sum(a*b for a,b in zip(J['4']['b'],x)))

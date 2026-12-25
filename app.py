@@ -714,7 +714,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
             _after=[x for x in _tr2 if _tw(x['close']).date()>_day]
             _eqe=(_eq-sum(x['pnl'] for x in _after)) if _eq is not None else None   # 當天收盤時權益（往回推，沒算出入金）
             _eqs=(_eqe-sum(x['pnl'] for x in _d)) if _eqe is not None else None
-            rows='';cur=_eqs;streak=0;brk={'倍數＞30':0,'虧超過本金10%':0,'21–24 點開倉':0,'超過第5筆':0,'連輸2筆後還開':0}
+            rows='';cur=_eqs;streak=0;brk={'倍數＞30':0,'虧超過本金10%':0,'21–24 點開倉':0,'超過第5筆':0,'連輸2筆後還開':0,'強平比預測振幅近':0}
             for n_,x in enumerate(_d,1):
                 f=[]
                 if x['lev']>30:f.append('倍數＞30');brk['倍數＞30']+=1
@@ -722,6 +722,10 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
                 if _tw(x['open']).hour>=21:f.append('21–24 點開倉');brk['21–24 點開倉']+=1
                 if n_>5:f.append('超過第5筆');brk['超過第5筆']+=1
                 if streak>=2:f.append('連輸2筆後還開');brk['連輸2筆後還開']+=1
+                try:
+                    _p4=liq_view.pred4_at(h1,d1,int(x['open']*1000))
+                    if _p4 and _p4>=0.9/float(x['lev']):f.append(f'危險：強平距離 {90/float(x["lev"]):.1f}% ＜ 預測 4h 振幅 {_p4*100:.1f}%');brk['強平比預測振幅近']+=1
+                except Exception:pass
                 pct=f'{100*x["pnl"]/cur:+.0f}%' if cur else '—'
                 rows+=(f'<tr><td>{n_}</td><td>{_tw(x["open"]).strftime("%H:%M")}→{_tw(x["close"]).strftime("%H:%M")}</td><td>{"多" if x["side"]=="long" else "空"}</td>'
                        f'<td>{x.get("sz") or "—"}</td><td>{x["lev"]}x</td><td>{x["openPx"]:.2f}→{x["closePx"]:.2f}</td>'
@@ -734,7 +738,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
                 f'<div>{len(_d)} 筆，贏 {w} 輸 {len(_d)-w}，合計 {tot:+.2f}U'+(f'，權益 {_eqs:.1f} → {_eqe:.1f}U（往回推算，沒扣出入金）' if _eqs is not None else '')+'</div>'
                 f'<div style="color:#fbbf24">破規則：{sm}</div>'
                 '<table><tr><th>#</th><th>開→平</th><th>方向</th><th>顆數</th><th>倍數</th><th>開→平價</th><th>盈虧（佔當時本金）</th><th>規則</th></tr>'+rows+'</table>'
-                '<small>規則：最多 30 倍、每筆虧損 ≤ 本金 10%、21–24 點不開倉、每天最多 5 筆、連輸 2 筆就停。</small></div>')
+                '<small>規則：最多 30 倍、每筆虧損 ≤ 本金 10%、21–24 點不開倉、每天最多 5 筆、連輸 2 筆就停。危險＝開倉時強平距離（約 0.9÷倍數）比「護體」預測的 4 小時振幅還近：你過去 79% 的單是這樣開的，合計 −20,210U；其餘 +841U。</small></div>')
     except Exception as _e:RV=f'<div class="card wide">交易體檢錯誤：{html.escape(str(_e))}</div>'
     try:
         LST=(f"<div class=sub><b>帳戶多空比 30 天百分位</b>（{LSP['src']}）：散戶 {100*LSP['r']:.0f}%、大戶 {100*LSP['t']:.0f}%。"+("90% 以上＝多單擠，跌破 24h 低點時第十七招會觸發。" if max(LSP['r'],LSP['t'])>=0.9 else ("10% 以下＝空單擠：回測週 ST 空時，散戶比在中位以下去追空跌破，每筆 −0.36R、勝率 24%，不要追空。" if max(LSP['r'],LSP['t'])<=0.1 else "不擠。"))+"</div>") if LSP and LSP['r'] is not None and LSP['t'] is not None else "<div class=sub>帳戶多空比：累積中（需要約 200 小時資料）</div>"
