@@ -105,6 +105,8 @@ def main():
     def fire(key,title,body,kind):
         if key in S['fired']:return
         _pf=key.split('_')[0]
+        if kind=='long' and _pf in ('L1','L1in','S6','S6s','S6d','S11','S13') and h4.SD[-1]<0:   # 12/25 里子決定：多單招只在 4H ST 多時做
+            title='【4H 逆向・不建議出手】'+title;body='4H ST 還是空的：這招在 4H 逆向時 2025–26 回測是虧的，12/25 起只在 4H 順向做。'+body;kind='avoid'
         if kind=='long':
             try:
                 _ps=json.load(open(D+'/pos.json'))
