@@ -526,18 +526,37 @@ def main():
     # ── 修為（帳戶 → 境界），bal.json 由 pos.py bal 寫入
     import math
     bal=json.load(open(D+'/bal.json'))['bal'] if os.path.exists(D+'/bal.json') else None
+    # 12/26 里子決定：境界改成「NT$200 起、每層 ×1.6」，門檻看台幣（築基 1 萬、金丹 10 萬…飛昇 1 兆，化神之後每境 ×10）
+    _RL=[('煉氣',0,'#9fb8a8'),('築基',1e4,'#5ec8e6'),('金丹',1e5,'#f2c14e'),('元嬰',1e6,'#c9a2ff'),('化神',1e7,'#ff6b5e'),
+         ('煉虛',1e8,'#6fe0c8'),('合體',1e9,'#ff9f6b'),('大乘',1e10,'#ffe066'),('渡劫',1e11,'#8ab4ff'),('飛昇',1e12,'#fff6d8')]
+    _CN='零一二三四五六七八九'
+    def _rk(k):   # 第 k 次 → (境界, 層, 顏色)
+        if k<0:return ('凡人',0,'#888')
+        v=200*1.6**k;r=[x for x in _RL if v>=x[1]][-1];k0=0
+        while 200*1.6**k0<r[1]:k0+=1
+        return (r[0],k-k0+1,r[2])
     def realm(k):
-        if k<=0:return '凡人'
-        for nm,lo,hi in (('煉氣',1,5),('築基',6,10),('金丹',11,15),('元嬰',16,21)):
-            if lo<=k<=hi:return f'{nm}{"一二三四五六"[k-lo]}層'
-        return '化神'
+        nm,ly,_=_rk(k)
+        if nm=='凡人':return '凡人'
+        return nm+(_CN[ly] if ly<10 else str(ly))+'層'
+    try:
+        _fx=json.load(open(D+'/fx.json'))
+        if time.time()-_fx['at']>86400:raise ValueError
+    except Exception:
+        try:
+            _r=json.load(urllib.request.urlopen(urllib.request.Request('https://open.er-api.com/v6/latest/USD',headers={'User-Agent':'Mozilla/5.0'}),timeout=10))
+            _fx={'twd':float(_r['rates']['TWD']),'at':int(time.time())};json.dump(_fx,open(D+'/fx.json','w'))
+        except Exception:_fx={'twd':33.03,'at':0}
+    TWD=_fx['twd']
     _bal0=bal;_upl=0
     if bal and pos and pos.get('size'):
         _upl=(px-pos['entry'])*pos['size']*(1 if pos['side']=='long' else -1);bal=max(bal+_upl,0.01)
     if bal:
-        k=int(math.floor(math.log(bal/23.22)/math.log(1.57)+1e-9));cur=23.22*1.57**k;nxt=23.22*1.57**(k+1)
-        prog=max(0,min(100,100*(bal-cur)/(nxt-cur)))
-        xiu=f"<div class=realm><div class=rname>{realm(k)}</div><div class=bar><i style='width:{prog:.0f}%'></i></div><div class=rnum>權益 {bal:.1f}U"+(f"（餘額 {_bal0:.0f} {_upl:+.0f} 浮動）" if _upl else '')+f" → 下一層 {realm(k+1)} {nxt:.0f}U，還差 {nxt-bal:.0f}U</div></div>"
+        nt=bal*TWD;k=int(math.floor(math.log(nt/200)/math.log(1.6)+1e-9));cur=200*1.6**k;nxt=200*1.6**(k+1)
+        prog=max(0,min(100,100*(nt-cur)/(nxt-cur)));_c=_rk(k)[2]
+        xiu=(f"<div class=realm><div class=rname style='color:{_c}'>{realm(k)}</div><div class=bar><i style='width:{prog:.0f}%;background:{_c}'></i></div>"
+             f"<div class=rnum>權益 {bal:.1f}U ≈ NT${nt:,.0f}"+(f"（餘額 {_bal0:.0f} {_upl:+.0f} 浮動）" if _upl else '')
+             +f" → 下一層 {realm(k+1)} NT${nxt:,.0f}（{nxt/TWD:,.1f}U），還差 {(nxt-nt)/TWD:,.1f}U｜NT$200 起每層 ×1.6，匯率 1 美元＝{TWD:.2f} 台幣</div></div>")
     else:xiu="<div class=realm><div class=rname>修為未登記</div><div class=rnum>在終端機跑 python3 pos.py bal 帳戶U數</div></div>"
     sh,pc,md=FL.bigshare_rank(FC,int(time.time()*1000)//900000*900000-900000) if FC else (None,None,None)
     kb=int(time.time()*1000)//900000*900000-900000;vb=FC.get(str(kb)) if FC else None
