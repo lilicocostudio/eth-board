@@ -702,7 +702,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
     except Exception as _e:LQ=f'<div class="card wide">強平機率錯誤：{html.escape(str(_e))}</div>'
     try:
         import check_view;_b=json.load(open(D+'/bal.json'))['bal'] if os.path.exists(D+'/bal.json') else None
-        CK=check_view.card(k,json.load(open(D+'/trades.json')) if os.path.exists(D+'/trades.json') else [],_b,px)
+        CK=check_view.card({_b2:K(_b2) for _b2 in ('4H','1H','15m')},json.load(open(D+'/trades.json')) if os.path.exists(D+'/trades.json') else [],_b,px)
     except Exception as _e:CK=f'<div class="card wide">開倉前檢查錯誤：{html.escape(str(_e))}</div>'
     # ── 今日交易體檢（12/25 里子：「你幫我檢查呀」）：OKX 平倉紀錄逐筆對照硬規則
     RV=''
