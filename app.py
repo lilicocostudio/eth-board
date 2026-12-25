@@ -670,6 +670,32 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
         _tr=json.load(open(D+'/trades.json')) if os.path.exists(D+'/trades.json') else []
         TX=chart_view.card(S,json.load(open(D+'/pos.json')) if os.path.exists(D+'/pos.json') else None,_tr,json.load(open(D+'/bt_trades.json')) if os.path.exists(D+'/bt_trades.json') else [])
     except Exception as _e:TX=f'<div class="card wide">天象圖錯誤：{html.escape(str(_e))}</div>'
+    # ── 百點波段（12/26 里子：波段常約 100 點）：15m 反轉 ≥60 點才算一段；歷史 2023–26 3,222 段，各價位、前後半段都穩定
+    HV=''
+    try:
+        _H=f15.H+[max(px,f15.live[1]) if f15.live else px];_L=f15.L+[min(px,f15.live[2]) if f15.live else px]
+        piv=[];d=0;ex=_H[0];ei=0
+        for q in range(1,len(_H)):
+            if d>=0:
+                if _H[q]>ex:ex=_H[q];ei=q
+                elif _L[q]<ex-60:piv.append((ei,ex,'高'));d=-1;ex=_L[q];ei=q
+            if d<0:
+                if _L[q]<ex:ex=_L[q];ei=q
+                elif _H[q]>ex+60:piv.append((ei,ex,'低'));d=1;ex=_H[q];ei=q
+        if piv:
+            pi,pv,pk=piv[-1];sg=1 if pk=='低' else -1;run=abs(ex-pv)
+            TBL={60:{80:73,100:51,120:37,150:22,200:10,300:2},80:{100:71,120:50,150:31,200:14,300:3},100:{120:71,150:43,200:20,300:4},120:{150:61,200:28,300:6},150:{200:46,300:10}}
+            base=max([k for k in TBL if k<=run] or [60])
+            tg_=''.join(f"<li>{'+' if sg>0 else '−'}{k} 點 → <b>{pv+sg*k:.1f}</b>：{v}%</li>" for k,v in TBL[base].items() if k>run)
+            _tw=dt.datetime.utcfromtimestamp(f15.T[min(pi,len(f15.T)-1)]/1000+8*3600).strftime('%m/%d %H:%M')
+            HV=(f'<div class="card"><h2>百點波段<em>參考目標，不是進場訊號</em></h2>'
+                f'<div>這一段從 {_tw} 的波段{pk}點 <b>{pv:.1f}</b> 起{"漲" if sg>0 else "跌"}，目前最遠走到 {ex:.1f}（{run:.0f} 點）。'
+                f'從那裡反向 {"跌" if sg>0 else "漲"}超過 60 點（{ex-sg*60:.1f}）這段就算結束。</div>'
+                f'<div class=sub>歷史上已經走了 {base} 點以上的波段，最後能走到：</div><ul>{tg_}</ul>'
+                f'<div class=sub>反過來：如果 {ex:.1f} 就是這一段的{"高" if sg>0 else "低"}點，等價格{"跌" if sg>0 else "漲"}到 {ex-sg*60:.1f}（反轉 60 點）才算新的一段成立，那段的參考目標是 {ex-sg*100:.1f}（±100 點，約 51%）、{ex-sg*150:.1f}（±150 點，約 22%）。</div>'
+                '<small>15m、反轉 ≥60 點才算一段。2023–26 共 3,222 段，價格 1,300～5,000 各價位中位數都約 100 點；跌深殺深約 1 成超過 200 點。'
+                '中位數其實是「門檻 60 點的 1.7 倍」，不是 100 這個數字特別。</small></div>')
+    except Exception as _e:HV=f'<div class="card">百點波段錯誤：{html.escape(str(_e))}</div>'
     # ── 今日交易體檢（12/25 里子：「你幫我檢查呀」）：OKX 平倉紀錄逐筆對照硬規則
     RV=''
     try:
@@ -725,6 +751,7 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
 上方 1H 轉折高點：{'、'.join(map(str,piv_h)) or '無'}<br>下方 1H 轉折低點：{'、'.join(map(str,piv_l)) or '無'}<br>
 日 ST {'多方線' if d1.SD[-1]>0 else '空方線'} {d1.SL[-1]:.1f}；週 MA10 {w1.M[10][-1]:.1f}；日 MA60 {d1.M[60][-1]:.1f}<br>{ma60note}</div>
 <div class="card wide"><h2>天衍<em>各週期落價範圍｜常見高低點與八成區間</em></h2>{bands({'15m':f15,'1H':h1,'4H':h4,'1D':d1},px)}</div>
+{HV}
 <div class="card wide"><h2>推演<em>未來幾種走法（參考）</em></h2>{sv1}<br><br>{sv4}</div>
 <div class=card><h2>氣運<em>籌碼</em></h2>
 OI（OKX）：近 24 小時 {100*(OIV[-1]/OIV[-25]-1):+.1f}%，近 4 小時 {100*(OIV[-1]/OIV[-5]-1):+.1f}%（{OIV[-1]/1e4:.1f} 萬顆）<br>
