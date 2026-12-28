@@ -24,10 +24,10 @@ def card(h1,d1,px):
         info.append(f'未來 {hh} 小時振幅約 <b>{p*100:.1f}%</b>（約 {px*p:.0f} 點，第 {g+1}/10 組・{name[g]}）')
     return (f'<div class="card wide"><h2>護體<em>現在各槓桿的強平機率</em></h2>'
         f'<div>{"；".join(info)}。</div>'+evline(nxt,cl,EN)+
-        f'<table><tr><th></th>{lv}</tr><tr><td>離強平約</td>{dist}</tr>{rows}</table>'
-        '<small>機率＝2024–26 預測落在同一組時，價格實際往不利方向走到強平距離（約 0.9÷槓桿，含維持保證金）的比例，多空平均，假設沒有停損。'
+        f'<div class=tscroll><table><tr><th></th>{lv}</tr><tr><td>離強平約</td>{dist}</tr>{rows}</table></div>'
+        '<details><summary>這些數字怎麼來的</summary><small>機率＝2024–26 預測落在同一組時，價格實際往不利方向走到強平距離（約 0.9÷槓桿，含維持保證金）的比例，多空平均，假設沒有停損。'
         '預測用過去 1 天／7 天／30 天振幅＋ATR＋星期＋時段＋事件（公布前 4 小時振幅約放大：FOMC 1.6 倍、CPI 1.4 倍、非農 1.3 倍；公布那一小時是平常的 2–3 倍），2020–23 建模、2024–26 驗證：4 小時預測相關 0.60–0.65、24 小時 0.50–0.57，約 4 成落在 ±25% 內，大事件常低估（例：12/4 低估一倍）。'
-        '紅色 ≥30%、黃色 ≥10%。你的硬規則：最多 30 倍。</small></div>')
+        '紅色 ≥30%、黃色 ≥10%。你的硬規則：最多 30 倍。</small></details></div>')
 
 def evline(nxt,cl,EN):
     if not nxt:return ''

@@ -519,7 +519,8 @@ def main():
         lean=''
         if rec:lean='偏漲' if rec['p2']>=0.55 else '偏跌' if rec['p2']<=0.45 else '看不出方向'
         rows+=f"<tr><td><b>{r['tf']}</b></td><td>{E(r['key'])}<br><small>{r['st']}</small></td><td class='{ 'up' if lean=='偏漲' else 'dn' if lean=='偏跌' else ''}'>{lean}</td><td>{pr}<details><summary>均線扣抵</summary>{'<br>'.join(r['ded'])}</details></td></tr>"
-    logs=''.join(f"<div class='sig {x['kind']}'><span>{x['t']}</span> <b>{E(x['title'])}</b><br>{E(x['body'])}</div>" for x in S['log'][:20]) or '<div class="sig">還沒有訊號</div>'
+    _sg=lambda x:f"<div class='sig {x['kind']}'><span>{x['t']}</span> <b>{E(x['title'])}</b><br>{E(x['body'])}</div>"
+    logs=(''.join(_sg(x) for x in S['log'][:3])+(f"<details class=more><summary>更早的 {len(S['log'][3:20])} 則訊號</summary>"+''.join(_sg(x) for x in S['log'][3:20])+"</details>" if len(S['log'])>3 else '')) or '<div class="sig">還沒有訊號</div>'
     KN={'L1wait':'第一招 等 5m 回踩 MA20','L1on':'第一招 已進場','L2wait':'第二招 埋伏中','L2on':'第二招 已成交'}
     act=''.join(f"<li>{KN.get(t['kind'],t['kind'])}："+'，'.join(f"{n_} {t[k_]:.1f}" for k_,n_ in (('entry','進場'),('lim','掛單'),('stop','停損')) if isinstance(t.get(k_),(int,float)))+(f"（{t['line']}）" if t.get('line') else '')+"</li>" for t in S['trades'] if not t.get('done')) or '<li>無</li>'
     watch=''.join(f'<li>{E(w)}</li>' for w in S.get('watch',[])[:5]) or '<li>無</li>'
@@ -587,9 +588,9 @@ def main():
             f"<div class=pnl>{pp:+.2f}%　{pu:+.0f}U</div><div class=sub>護體（停損）{posd['stop']:.2f}　｜　收功（止盈）{posd.get('tp') or '—'}</div></div>")
     else:fa="<div class=sub>無持倉（開單後跑 pos.py 登記，才會提醒反向訊號）</div>"
     CSS="""
-:root{--bg:#07060d;--panel:rgba(18,14,34,.78);--cy:#3ef0ff;--mg:#ff3ea5;--au:#ffd76a;--long:#ff4d6d;--short:#3dffa8;--tx:#e6e1ff;--dim:#8f88b5}
+:root{--bg:#07060d;--panel:rgba(18,14,34,.78);--cy:#3ef0ff;--mg:#ff3ea5;--au:#ffd76a;--long:#ff4d6d;--short:#3dffa8;--tx:#ece8ff;--dim:#a9a3cc}
 *{box-sizing:border-box}
-body{margin:0;color:var(--tx);font:14px/1.75 -apple-system,"PingFang TC",sans-serif;background:var(--bg);
+body{margin:0;color:var(--tx);font:15px/1.75 -apple-system,"PingFang TC",sans-serif;background:var(--bg);
  background-image:radial-gradient(ellipse at 15% -10%,rgba(255,62,165,.22),transparent 55%),radial-gradient(ellipse at 90% 10%,rgba(62,240,255,.18),transparent 50%),
  linear-gradient(rgba(62,240,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(62,240,255,.05) 1px,transparent 1px);
  background-size:auto,auto,32px 32px,32px 32px;background-attachment:fixed}
@@ -605,10 +606,10 @@ header:after{content:"";position:absolute;left:0;bottom:-1px;width:180px;height:
 .bar,.bar2{height:10px;border:1px solid rgba(255,215,106,.5);border-radius:6px;overflow:hidden;background:rgba(255,255,255,.04)}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#b8860b,var(--au));box-shadow:0 0 12px var(--au)}
 .rnum{grid-column:2;font-size:12px;color:var(--dim)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px;margin-top:10px}
 .card{background:var(--panel);border:1px solid rgba(62,240,255,.25);border-radius:4px;padding:14px 16px;position:relative;backdrop-filter:blur(4px);
  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
-.card.wide{grid-column:1/-1}
+.card.wide{grid-column:1/-1}.card{min-width:0;overflow-wrap:anywhere}
 h2{margin:0 0 10px;font:600 17px "Noto Serif TC","Songti TC",serif;letter-spacing:.2em;color:var(--cy);text-shadow:0 0 8px rgba(62,240,255,.7);display:flex;align-items:baseline;gap:10px}
 h2 em{font:400 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:var(--dim);font-style:normal}
 h2:before{content:"◈";color:var(--mg);text-shadow:0 0 8px var(--mg)}
@@ -623,7 +624,7 @@ small,.sub{color:var(--dim);font-size:12px}
 .sig.avoid{border-left-color:#fa0}.sig.warn{border-left-color:var(--au)}.sig.warn b{color:var(--au)}
 .sig.topwarn{border-left-color:var(--mg);animation:pulse 2.4s infinite}.sig.topwarn b{color:var(--mg)}
 @keyframes pulse{50%{box-shadow:0 0 18px rgba(255,62,165,.45)}}
-.sig:first-of-type{animation:glow 3s ease-in-out infinite}
+
 @keyframes glow{50%{box-shadow:0 0 16px rgba(62,240,255,.25)}}
 .split{display:flex;height:22px;border-radius:4px;overflow:hidden;margin:4px 0 4px;font:600 12px ui-monospace,Menlo,monospace}.split i{font-style:normal;display:flex;align-items:center;padding:0 8px;white-space:nowrap}.split .big{background:linear-gradient(90deg,#b3207a,var(--mg));color:#fff;box-shadow:0 0 12px var(--mg)}.split .small{background:rgba(62,240,255,.18);color:var(--cy);justify-content:flex-end}
 .meter{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim);margin:4px 0 8px}
@@ -633,6 +634,23 @@ small,.sub{color:var(--dim);font-size:12px}
 .fabao b{font:700 18px ui-monospace,Menlo,monospace}.fabao.long b{color:var(--long)}.fabao.short b{color:var(--short)}
 .pnl{font:700 22px ui-monospace,Menlo,monospace;color:#fff;margin:2px 0}
 ul{margin:6px 0;padding-left:18px}svg{max-width:100%;height:auto}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin:14px 0 8px}
+.chip{background:var(--panel);border:1px solid rgba(143,136,181,.35);border-left:4px solid var(--dim);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.chip small{font-size:12px;color:var(--dim)}.chip b{font-size:17px;color:#fff;line-height:1.35}.chip i{font-style:normal;font-size:13px;color:var(--dim)}
+.chip.up{border-left-color:var(--long)}.chip.up b{color:var(--long)}.chip.dn{border-left-color:var(--short)}.chip.dn b{color:var(--short)}
+.chip.mid{border-left-color:var(--au)}.chip.ok{border-left-color:#4ade80}.chip.ok b{color:#4ade80}.chip.bad{border-left-color:#f87171}.chip.bad b{color:#f87171}.chip.warn{border-left-color:var(--au)}.chip.warn b{color:var(--au)}
+.chip.sigc b{font-size:14px}.chip.sigc.long{border-left-color:var(--long)}.chip.sigc.short{border-left-color:var(--short)}
+.chip a,.jump a{color:var(--cy);text-decoration:none}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;position:sticky;top:0;z-index:5;padding:8px 0;background:linear-gradient(var(--bg) 70%,transparent)}
+.jump a{border:1px solid rgba(62,240,255,.35);border-radius:999px;padding:3px 12px;font-size:13px;background:rgba(18,14,34,.9)}
+.sec,.extra>summary{display:flex;align-items:baseline;gap:10px;margin:26px 0 4px;font:600 19px "Noto Serif TC","Songti TC",serif;color:#fff;letter-spacing:.12em;scroll-margin-top:52px}
+.sec span,.extra>summary span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--mg);color:#fff;font:700 14px ui-monospace,Menlo,monospace;letter-spacing:0;box-shadow:0 0 10px var(--mg)}
+.sec em,.extra>summary em{font:400 13px -apple-system,sans-serif;color:var(--dim);font-style:normal;letter-spacing:0}
+.extra>summary{cursor:pointer;list-style:none}.extra>summary::-webkit-details-marker{display:none}.extra[open]>summary em{display:none}
+#ck,#sig,#rv{scroll-margin-top:52px}
+.key{margin-top:10px;padding:8px 12px;border-left:3px solid var(--au);background:rgba(255,215,106,.06)}
+.tscroll{overflow-x:auto}details.more{margin-top:8px}details small{display:block;margin-top:6px}
+@media(max-width:600px){.wrap{padding:14px}.title{font-size:24px}.price{font-size:30px}.now{grid-template-columns:1fr 1fr}.chip b{font-size:15px}td{font-size:13px;padding:6px 4px}}
 summary{color:var(--cy);cursor:pointer;font-size:13px}
 footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:var(--dim)}
 """
@@ -747,35 +765,69 @@ footer{margin:26px 0 10px;text-align:center;font:11px ui-monospace,Menlo,monospa
     try:
         LST=(f"<div class=sub><b>帳戶多空比 30 天百分位</b>（{LSP['src']}）：散戶 {100*LSP['r']:.0f}%、大戶 {100*LSP['t']:.0f}%。"+("90% 以上＝多單擠，跌破 24h 低點時第十七招會觸發。" if max(LSP['r'],LSP['t'])>=0.9 else ("10% 以下＝空單擠：回測週 ST 空時，散戶比在中位以下去追空跌破，每筆 −0.36R、勝率 24%，不要追空。" if max(LSP['r'],LSP['t'])<=0.1 else "不擠。"))+"</div>") if LSP and LSP['r'] is not None and LSP['t'] is not None else "<div class=sub>帳戶多空比：累積中（需要約 200 小時資料）</div>"
     except Exception:LST=''
+    try:
+        _st={'4H':h4.SD[-1],'1H':h1.SD[-1],'15m':f15.SD[-1]};_al=1 if all(v>0 for v in _st.values()) else (-1 if all(v<0 for v in _st.values()) else 0)
+        _c1=('<div class="chip '+('up' if _al>0 else 'dn' if _al<0 else 'mid')+'"><small>三個 ST 方向</small><b>'+'・'.join(f'{t} {"多" if v>0 else "空"}' for t,v in _st.items())+'</b><i>'+('同向，只考慮做'+('多' if _al>0 else '空') if _al else '不同向，研究上沒優勢')+'</i></div>')
+        _nx=CK.count('✗');_c2=f'<div class="chip {"ok" if _nx==0 else "bad"}"><small>開倉前檢查</small><b>{"全部通過" if _nx==0 else f"{_nx} 項沒過"}</b><i><a href="#ck">看哪幾項 ↓</a></i></div>'
+        _EN={'FOMC':'FOMC 利率決議','CPI':'CPI','NFP':'非農'};_now=time.time()*1000
+        _ev=min((e for e in json.load(open(D+'/liqprob3.json'))['events'] if e[1]>_now),key=lambda e:e[1],default=None)
+        if _ev:
+            _hh=(_ev[1]-_now)/3.6e6;_et=dt.datetime.utcfromtimestamp(_ev[1]/1000+8*3600)
+            _c3=f'<div class="chip {"bad" if _hh<=4 else "warn" if _hh<=24 else ""}"><small>下一個大事件</small><b>{_EN.get(_ev[0],_ev[0])} {_et.strftime("%m/%d %H:%M")}</b><i>還有 {_hh:.0f} 小時'+('，公布前後別開新單' if _hh<=24 else '')+'</i></div>'
+        else:_c3=''
+        if posd:_c4=f'<div class="chip {"up" if sg>0 else "dn"}"><small>持倉</small><b>{"多" if sg>0 else "空"} {posd["entry"]:.2f}</b><i>{pp:+.2f}%（{pu:+.0f}U）</i></div>'
+        else:_c4='<div class="chip"><small>持倉</small><b>無</b><i>開單後跑 pos.py 登記</i></div>'
+        _l0=S['log'][0] if S['log'] else None
+        _c5=(f'<div class="chip sigc {_l0["kind"]}"><small>最新訊號 {_l0["t"][-5:]}</small><b>{E(_l0["title"])}</b><i><a href="#sig">看全部 ↓</a></i></div>') if _l0 else ''
+        SUMM=f'<div class=now>{_c1}{_c2}{_c3}{_c4}{_c5}</div>'
+    except Exception as _e:SUMM=f'<div class=sub>摘要錯誤：{html.escape(str(_e))}</div>'
+    LQ=LQ.replace('<h2>護體<em>現在各槓桿的強平機率','<h2>爆倉風險<em>各槓桿被強平的機率｜護體')
+    TX=TX.replace('<h2>天象<em>','<h2>K 線圖<em>天象｜')
+    RV=RV.replace('<div class="card wide"><h3>今日交易體檢｜','<div class="card wide" id="rv"><h2>今日交易體檢<em>').replace('（台灣時間）</h3>','（台灣時間）</em></h2>',1)
+    RV=RV or '<div class="card wide"><div class=sub>今天還沒有平倉紀錄。平倉後跑 pos.py 或同步交易，這裡會自動對答案。</div></div>'
+    CK=CK.replace('<div class="card wide"><h2>開倉前檢查','<div class="card wide" id="ck"><h2>開倉前檢查',1)
     page=f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="300"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="天機閣"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0f17"><title>天機閣．以太幣</title>
 <style>{CSS}</style><div class=wrap>
-<header><div class=title>天機閣<small>ETH ／ 以太幣 ／ 訊號看板</small></div><div class=price>{px:.2f}<small>{now.strftime('%m/%d %H:%M')} 更新｜每 5 分鐘推演一次</small></div></header>
+<header><div class=title>天機閣<small>ETH ／ 以太幣 ／ 訊號看板</small></div><div class=price>{px:.2f}<small>{now.strftime('%m/%d %H:%M')} 更新｜每 5 分鐘一次</small></div></header>
 {xiu}
+{SUMM}
+<nav class=jump><a href="#s1">開單前</a><a href="#sig">訊號</a><a href="#s3">盤勢</a><a href="#s4">今日體檢</a><a href="#s5">更多資料</a></nav>
+<div class=sec id=s1><span>1</span>開單前看這裡<em>檢查、爆倉風險、你的持倉</em></div>
 <div class=grid>
-<div class="card wide"><h2>天機<em>盤勢</em></h2>{pan}<br><b>短中長怎麼做：</b>{E(hz)}</div>
-{TX}
 {CK}
 {LQ}
-{RV}
-<div class=card><h2>招式<em>訊號｜觸發即傳音（Telegram／Mac）</em></h2>{logs}</div>
-<div class=card><h2>本命法器<em>你的持倉</em></h2>{fa}<h2 style="margin-top:16px">運功中<em>招式追蹤</em></h2><ul>{act}</ul><small>觀察中：</small><ul>{watch}</ul></div>
-{ZP}
-<div class=card><h2>宗門大能出手<em>{'主動買賣力道（OKX）' if PUB else '大單（Binance 單筆 ≥50 顆）'}</em></h2>{dn}{LST}</div>
-<div class=card><h2>陣法禁制<em>ST／壓力／支撐</em></h2>近 7 天 高 {hi7:.1f}／低 {lo7:.1f}；近 30 天 高 {hi30:.1f}／低 {lo30:.1f}<br>
+<div class=card><h2>你的持倉<em>本命法器</em></h2>{fa}<h2 style="margin-top:16px">追蹤中的招式<em>運功中</em></h2><ul>{act}</ul><details><summary>觀察中（還沒觸發）</summary><ul>{watch}</ul></details></div>
+<div class=card id=sig><h2>最新訊號<em>招式｜觸發會傳 Telegram／Mac</em></h2>{logs}</div>
+</div>
+<div class=sec id=s3><span>2</span>盤勢<em>大中小級別、K 線、壓力支撐</em></div>
+<div class=grid>
+<div class="card wide"><h2>盤勢總覽<em>天機</em></h2>{pan}<div class=key><b>短中長怎麼做：</b>{E(hz)}</div></div>
+{TX}
+<div class=card><h2>壓力與支撐<em>陣法禁制｜ST／前高前低</em></h2>近 7 天 高 {hi7:.1f}／低 {lo7:.1f}；近 30 天 高 {hi30:.1f}／低 {lo30:.1f}<br>
 上方 1H 轉折高點：{'、'.join(map(str,piv_h)) or '無'}<br>下方 1H 轉折低點：{'、'.join(map(str,piv_l)) or '無'}<br>
 日 ST {'多方線' if d1.SD[-1]>0 else '空方線'} {d1.SL[-1]:.1f}；週 MA10 {w1.M[10][-1]:.1f}；日 MA60 {d1.M[60][-1]:.1f}<br>{ma60note}</div>
-<div class="card wide"><h2>天衍<em>各週期落價範圍｜常見高低點與八成區間</em></h2>{bands({'15m':f15,'1H':h1,'4H':h4,'1D':d1},px)}</div>
 {HV}
-<div class="card wide"><h2>推演<em>未來幾種走法（參考）</em></h2>{sv1}<br><br>{sv4}</div>
-<div class=card><h2>氣運<em>籌碼</em></h2>
+</div>
+<div class=sec id=s4><span>3</span>今日交易體檢<em>平倉後自動對答案</em></div>
+<div class=grid>
+{RV}
+</div>
+<details class=extra id=s5><summary><span>4</span>更多資料<em>籌碼、大單、爆倉區、波動範圍、推演、卦象、功法總譜（點開）</em></summary>
+<div class=grid>
+<div class=card><h2>籌碼<em>氣運</em></h2>
 OI（OKX）：近 24 小時 {100*(OIV[-1]/OIV[-25]-1):+.1f}%，近 4 小時 {100*(OIV[-1]/OIV[-5]-1):+.1f}%（{OIV[-1]/1e4:.1f} 萬顆）<br>
 資金費率：本期 {100*frnow:.4f}%，近 3 期平均 {100*fra:.4f}%　{'<span class=dn>很負＝空單擁擠，別空</span>' if fra<-0.00005 else ''}<br>
 大戶持倉多空比 {top[-1]:.2f}（24h {dtop:+.2f}）／散戶人數多空比 {ret_[-1]:.2f}（24h {dret:+.2f}）　資料：{src}　{'<span class=dn>大戶加多＋散戶減多：假跌破別做</span>' if divg else ''}</div>
-<div class=card><h2>殞落之地<em>OKX 爆倉集中區（近 7 天）</em></h2>{'<br>'.join(f"{b:.0f} 附近 {'多單' if s=='long' else '空單'}爆 {v:.0f} 張" for (b,s),v in lq) or '還沒累積到'}</div>
-<div class="card wide"><h2>卦象<em>各週期可能走勢（2022–2026 同樣均線狀態之後的統計）</em></h2>
+<div class=card><h2>{'主動買賣力道' if PUB else '大單'}<em>宗門大能出手｜{'OKX' if PUB else 'Binance 單筆 ≥50 顆'}</em></h2>{dn}{LST}</div>
+<div class=card><h2>爆倉集中區<em>殞落之地｜OKX 近 7 天</em></h2>{'<br>'.join(f"{b:.0f} 附近 {'多單' if s=='long' else '空單'}爆 {v:.0f} 張" for (b,s),v in lq) or '還沒累積到'}</div>
+<div class="card wide"><h2>各週期波動範圍<em>天衍｜常見高低點與八成區間</em></h2>{bands({'15m':f15,'1H':h1,'4H':h4,'1D':d1},px)}</div>
+<div class="card wide"><h2>未來幾種走法<em>推演（參考）</em></h2>{sv1}<br><br>{sv4}</div>
+<div class="card wide"><h2>各週期歷史統計<em>卦象｜2022–2026 同樣均線狀態之後</em></h2>
 <small>只看均線和 ST 的話，歷史上猜方向大多跟丟銅板差不多（45–55%），所以這裡主要看「常見波動範圍」；方向請看功法訊號和籌碼（誰被套）。</small>
-<table>{rows}</table></div>
-</div><footer>天 機 不 可 盡 信 ． 護 體 先 於 收 功</footer></div>
+<div class=tscroll><table>{rows}</table></div></div>
+{ZP}
+</div></details>
+<footer>天 機 不 可 盡 信 ． 護 體 先 於 收 功</footer></div>
 </html>"""
     open(D+'/dashboard.html','w').write(page)
     print(now,'ok',px,'新訊號',len(new))
